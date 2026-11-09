@@ -3,7 +3,12 @@ from typing import Optional, Literal, List
 
 
 class Metadata(BaseModel):
-    zone: Literal["normal", "blocked", "restricted", "priority"] = Field(default="normal")
+    zone: Literal[
+        "normal",
+        "blocked",
+        "restricted",
+        "priority"
+    ] = Field(default="normal")
     color: Optional[str] = Field(default=None)
     max_drones: int = Field(default=1, ge=1)
 
@@ -22,16 +27,19 @@ class Hub(BaseModel):
     role: Literal["start_hub", "end_hub", "hub"] = Field(default="hub")
     metadata: Metadata = Field(default_factory=Metadata)
 
-    #TODO: supprimer ca
-    #default_factory=Metadata veut dire : « si rien n’est fourni, appelle Metadata() pour créer un objet neuf avec ses défauts ».
-    #On utilise une factory (une fonction qu’on appelle) plutôt qu’une valeur directe
-    #pour que chaque hub ait son propre objet, et pas un objet partagé entre tous.
+    # TODO: supprimer ca
+    # default_factory=Metadata veut dire : « si rien n’est fourni, appelle Metadata() pour créer un objet neuf avec ses défauts ».
+    # On utilise une factory (une fonction qu’on appelle) plutôt qu’une valeur directe
+    # pour que chaque hub ait son propre objet, et pas un objet partagé entre tous.
     @model_validator(mode='after')
     def check_name(self) -> "Hub":
         if "-" in self.name or " " in self.name or not self.name:
             if not self.name:
-                raise ValueError(f"Zone name cannot be empty")
-            raise ValueError(f"Zone name '{self.name}' cannot contain dashes(-) or spaces")
+                raise ValueError("Zone name cannot be empty")
+            raise ValueError(
+                f"Zone name '{self.name}'"
+                f"cannot contain dashes(-) or spaces"
+            )
         return self
 
 
@@ -50,7 +58,7 @@ class Map(BaseModel):
     def check_unique_name(self) -> "Map":
         names = [hub.name for hub in self.hubs]
         if len(names) != len(set(names)):
-            raise ValueError(f"The names of the hubs of the map must be unique")
+            raise ValueError("The names of the hubs of the map must be unique")
         return self
 
     @model_validator(mode='after')
@@ -65,11 +73,16 @@ class Map(BaseModel):
                         f"unknown zone '{name}'"
                     )
             if connect.left_hub == connect.right_hub:
-                raise ValueError(f"{connect.left_hub}-{connect.right_hub}: a connection cannot link to itself")
+                raise ValueError(
+                    f"{connect.left_hub}-{connect.right_hub}: '"
+                    f"a connection cannot link to itself"
+                )
             a, b = sorted([connect.left_hub, connect.right_hub])
             key = (a, b)
             if key in seen:
-                raise ValueError(f"{connect.left_hub}-{connect.right_hub} already exists")
+                raise ValueError(
+                    f"{connect.left_hub}-{connect.right_hub} already exists"
+                )
             seen.add(key)
         return self
 
@@ -88,6 +101,6 @@ class Map(BaseModel):
             raise ValueError("One end hub by map")
         return self
 
-    #Points d attentions:
-    #TODO: tester Noms de zone : [, ], : autorisés
-    #TODO: max_drones sur start/end
+    # Points d attentions:
+    # TODO: tester Noms de zone : [, ], : autorisés
+    # TODO: max_drones sur start/end
