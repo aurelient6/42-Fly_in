@@ -1,56 +1,72 @@
 import sys
-# from models import Map
+# #TODO from models import Map
 from parsing_error import ParsingError
+from file_error import FileError
 
 
-def load_data(file_name: str) -> int:
+def load_data(file_name: str) -> int:  # TODO -> Map
     nb_drones: int | None = None
     nb_line = 0
-    with open(file_name, "r", encoding="utf-8") as f:
-        for line in f:
-            nb_line += 1
-            clean_line = line.split("#", 1)[0]
-            if not clean_line.strip():
-                continue
-            if nb_drones is None:
-                if ":" not in clean_line:
-                    raise ParsingError(nb_line, "missing ':' after nb_drones")
-                key, raw_value = clean_line.split(":", 1)
-                if key.strip() != "nb_drones":
-                    raise ParsingError(
-                        nb_line,
-                        "The first line should be: nb_drones: <x>"
-                    )
-                if not raw_value.strip():
-                    raise ParsingError(
-                        nb_line,
-                        "missing value for nb_drones"
-                    )
-                try:
-                    nb_drones = int(raw_value.strip())
-                except ValueError:
-                    raise ParsingError(
-                        nb_line,
-                        f"nb_drones must be an integer: '{raw_value.strip()}'"
-                    )
-                if nb_drones <= 0:
-                    raise ParsingError(nb_line, "nb_drones must be positive")
-            else:
-                # hubs et connections
-                continue
+    try:
+        with open(file_name, "r", encoding="utf-8") as f:
+            for line in f:
+                nb_line += 1
+                clean_line = line.split("#", 1)[0]
+                if not clean_line.strip():
+                    continue
+                if nb_drones is None:
+                    if ":" not in clean_line:
+                        raise ParsingError(
+                            nb_line,
+                            "missing ':' after nb_drones"
+                        )
+                    key, raw_value = clean_line.split(":", 1)
+                    if key.strip() != "nb_drones":
+                        raise ParsingError(
+                            nb_line,
+                            "The first line should be: nb_drones: <x>"
+                        )
+                    if not raw_value.strip():
+                        raise ParsingError(
+                            nb_line,
+                            "missing value for nb_drones"
+                        )
+                    try:
+                        nb_drones = int(raw_value.strip())
+                    except ValueError:
+                        raise ParsingError(
+                            nb_line,
+                            f"nb_drones must be an integer:"
+                            f" '{raw_value.strip()}'"
+                        )
+                    if nb_drones <= 0:
+                        raise ParsingError(
+                            nb_line,
+                            "nb_drones must be positive"
+                        )
+                else:
+                    # TODO hubs et connections
+                    continue
+        if nb_drones is None:
+            raise ParsingError(0, "missing nb_drones")
 
+        return nb_drones
+    #   TODO result = Map(nb_drones=nb_drones, hubs=hubs, connections=connections)
+    #   TODO return result
 
-    if nb_drones is None:
-        raise ParsingError(0, "missing nb_drones")
+    except FileNotFoundError:
+        raise FileError(f"File '{file_name}' not found")
 
-    return nb_drones
-#    result = Map(nb_drones=nb_drones, hubs=hubs, connections=connections)
-#    return result
+    except PermissionError:
+        raise FileError(f"Not authorized to read '{file_name}")
+
+    except UnicodeDecodeError:
+        raise FileError(f"File '{file_name}' is not in UTF-8")
 
 
 if __name__ == "__main__":
     try:
-        print(load_data("mapexample.txt"))
+        print(load_data("mapexazmple.txt"))
     except ParsingError as e:
         print(f"Error: {e}")
         sys.exit(1)
