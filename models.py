@@ -54,11 +54,6 @@ class Hub(BaseModel):
     role: Literal["start_hub", "end_hub", "hub"] = Field(default="hub")
     metadata: Metadata = Field(default_factory=Metadata)
 
-    # TODO: supprimer ca
-    # default_factory=Metadata veut dire : « si rien n’est fourni, appelle Metadata() pour créer un objet neuf avec ses défauts ».
-    # On utilise une factory (une fonction qu’on appelle) plutôt qu’une valeur directe
-    # pour que chaque hub ait son propre objet, et pas un objet partagé entre tous.
-
     @model_validator(mode='after')
     def check_name(self) -> "Hub":
         """Check that the zone name is valid.
