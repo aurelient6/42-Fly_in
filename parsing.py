@@ -1,6 +1,6 @@
 import sys
-from models import Metadata, Hub
-#Map, Connection, Hub
+from models import Metadata, Hub, Connection
+#Map
 from parsing_error import ParsingError
 from file_error import FileError
 from pydantic import ValidationError
@@ -20,6 +20,7 @@ class Parser:
         self.hubs: list = []  # TODO list[Hub]
         self.connections: list = []  # TODO list[Connection]
         self.area_seen: dict = {}  # TODO dict[str, Hub]
+        self.links_seen: set[tuple[str, str]] = set()
         self.nb_start: int = 0
         self.nb_end: int = 0
         self.nb_line: int = 0
@@ -142,12 +143,12 @@ class Parser:
         if key == "end_hub":
             self.nb_end += 1
 
-        if self.nb_start > 1
+        if self.nb_start > 1:
             raise ParsingError(
                 self.nb_line,
                 "start_hub defined twice"
             )
-        if self.nb_start > 1
+        if self.nb_start > 1:
             raise ParsingError(
                 self.nb_line,
                 "end_hub defined twice"
@@ -156,7 +157,105 @@ class Parser:
         self.area_seen[name] = result
 
     def _parse_connection(self, value: str) -> None:
-        print("connection")
+        max_link_capacity = 1
+        value = value.strip()
+        if "[" in value:
+            if not value.endswith("]"):
+                raise ParsingError(
+                    self.nb_line,
+                    "metadata block must end with ']'"
+                )
+            before, metadata = value.split("[", 1)
+            metadata = metadata[:-1]
+            seen_capacity = False
+            for item in metadata.split():
+                if item.count("=") != 1:
+                    raise ParsingError(
+                        self.nb_line,
+                        f"invalid metadata '{item}', expected key=value"
+                    )
+                key, raw_capacity = item.split("=")
+                if key != "max_link_capacity":
+                    raise ParsingError(
+                        self.nb_line,
+                        f"unknown metadata key '{key}', "
+                        f"allowed: max_link_capacity"
+                    )
+                if seen_capacity:
+                    raise ParsingError(
+                        self.nb_line,
+                        f"metadata key '{key}' defined twice"
+                    )
+                if not raw_capacity:
+                    raise ParsingError(
+                        self.nb_line,
+                        f"missing value for metadata '{key}'"
+                    )
+                try:
+                    max_link_capacity = int(raw_capacity)
+                except ValueError:
+                    raise ParsingError(
+                        self.nb_line,
+                        f"max_link_capacity must be an integer: "
+                        f"'{raw_capacity}'"
+                    )
+                seen_capacity = True
+
+        elif "]" in value:
+            raise ParsingError(
+                self.nb_line,
+                "found ']' without matching '['"
+            )
+
+        else:
+            before = value
+        if not before.strip():
+            raise ParsingError(
+                self.nb_line,
+                "missing zones after 'connection:'"
+            )
+        fields = before.strip().split('-')
+        if len(fields) != 2:
+            raise ParsingError(
+                self.nb_line,
+                f"connection needs exactly 2 zones (zone-zone2), got {len(fields)}"
+            )
+        left_hub, right_hub = fields
+        if not left_hub or not right_hub:
+            raise ParsingError(
+                self.nb_line,
+                "connection has an empty zone name"
+            )
+        if left_hub not in self.area_seen:
+            raise ParsingError(
+                self.nb_line,
+                f"The left hub doesn't exist: {left_hub}"
+            )
+        if right_hub not in self.area_seen:
+            raise ParsingError(
+                self.nb_line,
+                f"The right hub doesn't exist: {right_hub}"
+            )
+        if left_hub == right_hub:
+            raise ParsingError(
+                self.nb_line,
+                f"Unable to connect a hub to itself"
+            )
+        a, b = sorted([left_hub, right_hub])
+        if (a, b) in self.links_seen:
+            raise ParsingError(
+                self.nb_line,
+                f"This connection already exists: {left_hub}-{right_hub}"
+            )
+        try:
+            result = Connection(left_hub=left_hub, right_hub=right_hub, max_link_capacity=max_link_capacity)
+        except ValidationError as e:
+            raise ParsingError(
+                self.nb_line,
+                f"Error in the connection creation: {e}"
+            )
+        self.links_seen.add((a, b))
+        self.connections.append(result)
 
     def _parse_line(self, clean_line: str) -> None:
         if ":" not in clean_line:
