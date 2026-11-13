@@ -1,4 +1,5 @@
 import sys
+from typing import Any, Literal, cast
 from models import Metadata, Hub, Connection, Map
 from parsing_error import ParsingError
 from file_error import FileError
@@ -19,10 +20,19 @@ class Parser:
         self.hubs: list[Hub] = []
         self.connections: list[Connection] = []
         self.area_seen: dict[str, Hub] = {}
+        self.coords_seen: dict[tuple[int, int], str] = {}
         self.links_seen: set[tuple[str, str]] = set()
         self.nb_start: int = 0
         self.nb_end: int = 0
         self.nb_line: int = 0
+
+    @staticmethod
+    def _pydantic_msg(e: ValidationError) -> str:
+        err = e.errors()[0]
+        loc = ".".join(str(p) for p in err["loc"])
+        if loc:
+            return f"{loc}: {err['msg']}"
+        return str(err["msg"])
 
     def _parse_nb_drones(self, clean_line: str) -> None:
         if ":" not in clean_line:
@@ -43,21 +53,21 @@ class Parser:
             )
         try:
             self.nb_drones = int(raw_value.strip())
-        except ValueError:
+        except ValueError as e:
             raise ParsingError(
                 self.nb_line,
                 f"nb_drones must be an integer:"
                 f" '{raw_value.strip()}'"
-            )
+            ) from e
         if self.nb_drones <= 0:
             raise ParsingError(
                 self.nb_line,
                 "nb_drones must be positive"
             )
 
-    def _parse_metadata(self, raw: str) -> Metadata:
+    def _parse_metadata(self, role: str, raw: str) -> Metadata:
         allowed = ("zone", "color", "max_drones")
-        params: dict[str, str | int] = {}
+        params: dict[str, Any] = {}
         for item in raw.split():
             if item.count("=") != 1:
                 raise ParsingError(
@@ -81,14 +91,16 @@ class Parser:
                     self.nb_line,
                     f"missing value for metadata '{key}'"
                 )
+            if key in ("max_drones", "zone") and role in ("start_hub", "end_hub"):
+                continue
             if key == "max_drones":
                 try:
                     params[key] = int(value)
-                except ValueError:
+                except ValueError as e:
                     raise ParsingError(
                         self.nb_line,
                         f"max_drones must be an integer: '{value}'"
-                    )
+                    ) from e
             else:
                 params[key] = value
         try:
@@ -96,12 +108,13 @@ class Parser:
         except ValidationError as e:
             raise ParsingError(
                 self.nb_line,
-                f"invalid metadata: {e.errors()[0]['msg']}"
+                f"invalid metadata: {self._pydantic_msg(e)}"
             ) from e
 
     def _parse_hub(self, key: str, value: str) -> None:
         value = value.strip()
         metadata_cls = Metadata()
+        before = value
         if "[" in value:
             if not value.endswith("]"):
                 raise ParsingError(
@@ -110,33 +123,59 @@ class Parser:
                 )
             before, metadata = value.split("[", 1)
             metadata = metadata[:-1]
-            metadata_cls = self._parse_metadata(metadata)
+            metadata_cls = self._parse_metadata(key, metadata)
         elif "]" in value:
             raise ParsingError(
                 self.nb_line,
                 "found ']' without matching '['"
             )
-        else:
-            before = value
         fields = before.split()
         if len(fields) != 3:
             raise ParsingError(
                 self.nb_line,
-                f"hub needs exactly 3 fields (name x y), got {len(fields)}"
+                "hub needs exactly 3 fields (name x y), "
+                f"got {len(fields)}"
             )
         name, x, y = fields
+
         try:
-            result = Hub(name=name, x=x, y=y, role=key, metadata=metadata_cls)
+            x_value = int(x)
+            y_value = int(y)
+        except ValueError as e:
+            raise ParsingError(
+                self.nb_line,
+                "x and y must be integer: "
+                f"'{x}:{y}'"
+            ) from e
+        Role = Literal["start_hub", "end_hub", "hub"]
+        role = cast(Role, key)
+        try:
+            result = Hub(
+                name=name,
+                x=x_value,
+                y=y_value,
+                role=role,
+                metadata=metadata_cls
+            )
         except ValidationError as e:
             raise ParsingError(
                 self.nb_line,
-                f"Error in the hub creation: {e}"
+                f"Error in the hub creation: {self._pydantic_msg(e)}"
             ) from e
         if name in self.area_seen:
             raise ParsingError(
                 self.nb_line,
                 f"No duplicates, this hub already exists: {name}"
             )
+
+        coords = (x_value, y_value)
+        if coords in self.coords_seen:
+            raise ParsingError(
+                self.nb_line,
+                f"hub '{name}' has the same coordinates as "
+                f"'{self.coords_seen[coords]}' ({x_value}, {y_value})"
+            )
+
         if key == "start_hub":
             self.nb_start += 1
         if key == "end_hub":
@@ -154,10 +193,12 @@ class Parser:
             )
         self.hubs.append(result)
         self.area_seen[name] = result
+        self.coords_seen[coords] = name
 
     def _parse_connection(self, value: str) -> None:
         max_link_capacity = 1
         value = value.strip()
+        before = value
         if "[" in value:
             if not value.endswith("]"):
                 raise ParsingError(
@@ -192,22 +233,18 @@ class Parser:
                     )
                 try:
                     max_link_capacity = int(raw_capacity)
-                except ValueError:
+                except ValueError as e:
                     raise ParsingError(
                         self.nb_line,
                         "max_link_capacity must be an integer: "
                         f"'{raw_capacity}'"
-                    )
+                    ) from e
                 seen_capacity = True
-
         elif "]" in value:
             raise ParsingError(
                 self.nb_line,
                 "found ']' without matching '['"
             )
-
-        else:
-            before = value
         if not before.strip():
             raise ParsingError(
                 self.nb_line,
@@ -256,7 +293,8 @@ class Parser:
         except ValidationError as e:
             raise ParsingError(
                 self.nb_line,
-                f"Error in the connection creation: {e}"
+                "Error in the connection creation: "
+                f"{self._pydantic_msg(e)}"
             ) from e
         self.links_seen.add((a, b))
         self.connections.append(result)
@@ -303,11 +341,13 @@ class Parser:
             if self.nb_start == 0:
                 raise ParsingError(
                     self.nb_line,
-                    "Missing start_hub")
+                    "Missing start_hub"
+                )
             if self.nb_end == 0:
                 raise ParsingError(
                     self.nb_line,
-                    "Missing end_hub")
+                    "Missing end_hub"
+                )
             try:
                 result = Map(
                     nb_drones=self.nb_drones,
@@ -317,22 +357,22 @@ class Parser:
             except ValidationError as e:
                 raise ParsingError(
                     self.nb_line,
-                    f"Error during Map creation: {e}"
+                    f"Error during Map creation: {self._pydantic_msg(e)}"
                 ) from e
             return result
 
-        except FileNotFoundError:
-            raise FileError(f"File '{self.file_path}' not found")
+        except FileNotFoundError as e:
+            raise FileError(f"File '{self.file_path}' not found") from e
 
-        except PermissionError:
+        except PermissionError as e:
             raise FileError(
                 f"Not authorized to read '{self.file_path}'"
-            )
+            ) from e
 
-        except UnicodeDecodeError:
+        except UnicodeDecodeError as e:
             raise FileError(
                 f"File '{self.file_path}' is not in UTF-8"
-            )
+            ) from e
 
         except OSError as e:
             raise FileError(
