@@ -1,6 +1,6 @@
 from graph import Graph
 from unsolvable_error import UnsolvableMapError
-
+from collections import deque
 
 class FeasibilityChecker:
     def __init__(self, graph_data: Graph) -> None:
@@ -15,9 +15,16 @@ class FeasibilityChecker:
             raise UnsolvableMapError("End hub not connected with other hub")
 
     def _check_path_exists(self) -> None:
-        print("coucou")
-        # deque (module collections) avec le nom du start ;
-        # un set de noms visités, pour s’arrêter sur les cycles ;
+        path = deque(self.graph.start_hub)
+        area_seen = set()
+        end_reachable = False
+        for ... :
+            if name == self.graph.end_hub:
+                end_reachable = True
+                break
+
+        if end_reachable
+
         # boucle : retirer un nom à gauche, s’il vaut le nom de l’end, c’est fini ; sinon ajouter ses voisins non visités (et les marquer visités à l’ajout) ;
         # file vide sans avoir trouvé l’end : lever UnsolvableMapError("no path between start_hub and end_hub").
 
