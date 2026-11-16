@@ -1,4 +1,3 @@
-import sys
 from typing import Any, Literal, cast
 from models import Metadata, Hub, Connection, Map
 from parsing_error import ParsingError
@@ -381,11 +380,3 @@ class Parser:
             raise FileError(
                 f"OS Error: {e}"
             ) from e
-
-
-if __name__ == "__main__":
-    try:
-        print(Parser("mapexample.txt").load_data())
-    except (ParsingError, FileError) as e:
-        print(f"Error: {e}")
-        sys.exit(1)
