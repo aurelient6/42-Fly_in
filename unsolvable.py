@@ -1,5 +1,5 @@
 from graph import Graph
-from unsolvable_error import UnsolvableMapError
+from error import UnsolvableMapError
 from collections import deque
 
 

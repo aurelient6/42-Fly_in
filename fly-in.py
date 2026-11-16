@@ -1,11 +1,9 @@
 import sys
-from file_error import FileError
+from error import FileError, ParsingError, UnsolvableMapError
 from graph import Graph
 from models import Map
 from parsing import Parser
-from parsing_error import ParsingError
 from unsolvable import FeasibilityChecker
-from unsolvable_error import UnsolvableMapError
 
 
 def main() -> None:

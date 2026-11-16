@@ -1,7 +1,6 @@
 from typing import Any, Literal, cast
 from models import Metadata, Hub, Connection, Map
-from parsing_error import ParsingError
-from file_error import FileError
+from error import ParsingError, FileError
 from pydantic import ValidationError
 
 
