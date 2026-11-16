@@ -91,7 +91,10 @@ class Parser:
                     self.nb_line,
                     f"missing value for metadata '{key}'"
                 )
-            if key in ("max_drones", "zone") and role in ("start_hub", "end_hub"):
+            if (
+                key in ("max_drones", "zone")
+                and role in ("start_hub", "end_hub")
+            ):
                 continue
             if key == "max_drones":
                 try:
@@ -147,8 +150,8 @@ class Parser:
                 "x and y must be integer: "
                 f"'{x}:{y}'"
             ) from e
-        Role = Literal["start_hub", "end_hub", "hub"]
-        role = cast(Role, key)
+        role_allowed = Literal["start_hub", "end_hub", "hub"]
+        role = cast(role_allowed, key)
         try:
             result = Hub(
                 name=name,
