@@ -7,6 +7,7 @@ class ParsingError(Exception):
         self.message = message
         super().__init__(f"line {line}: {message}")
 
+
 class UnsolvableMapError(Exception):
     """Error raised when a map is unsolvable"""
 
@@ -14,6 +15,7 @@ class UnsolvableMapError(Exception):
         """Store the cause of the unsolvability"""
         self.reason = reason
         super().__init__(reason)
+
 
 class FileError(Exception):
     """Error raised about file opening and content"""

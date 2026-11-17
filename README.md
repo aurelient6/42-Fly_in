@@ -17,3 +17,8 @@ Graphe:
 - tout le monde dans hubs (affichage), mais seulement les non-bloquées dans les voisins
 - capacité de start et end passée à nb_drones pour eviter les problemes
 
+
+Steps:
+1. parsing, objet Map
+2. Graph a partir de Map, méthodes pour recup voisins,...
+3. Vérifier la solvabilité du graph, si minimum un chemin existe bien (bfs)
