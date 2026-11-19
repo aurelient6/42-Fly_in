@@ -1,22 +1,28 @@
 import sys
+
 from error import FileError, ParsingError, UnsolvableMapError
 from graph import Graph
-from models import Map
 from parsing import Parser
+from planner import Planner
 from unsolvable import FeasibilityChecker
-from pathfinder import PathFinder
 
 
 def main() -> None:
+    """Parse the map, check it, plan the drones and print the turns."""
+    if len(sys.argv) != 2:
+        print("Usage: python fly-in.py <map_file>")
+        sys.exit(1)
     try:
-        map_data: Map = Parser("mapexample.txt").load_data()
+        map_data = Parser(sys.argv[1]).load_data()
         graph = Graph(map_data)
         FeasibilityChecker(graph).check()
-        print(PathFinder(graph).shortest_path())
+        planner = Planner(graph)
+        paths = planner.plan()
     except (ParsingError, FileError, UnsolvableMapError) as e:
         print(f"Error: {e}")
         sys.exit(1)
-    print("Map is solvable")
+    for line in planner.to_lines(paths):
+        print(line)
 
 
 if __name__ == "__main__":

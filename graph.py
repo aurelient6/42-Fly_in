@@ -90,3 +90,18 @@ class Graph:
             if {conn.left_hub, conn.right_hub} == {a, b}:
                 return conn.max_link_capacity
         raise KeyError(f"No connection between '{a}' and '{b}'")
+
+    def zone_count(self) -> int:
+        """Return the number of hubs."""
+        return len(self._hubs)
+
+    def link_name(self, a: str, b: str) -> str:
+        """Return the link name as written in the file ("left-right").
+
+        Raises:
+            KeyError: If the two hubs are not connected.
+        """
+        for conn in self._adj.get(a, []):
+            if {conn.left_hub, conn.right_hub} == {a, b}:
+                return f"{conn.left_hub}-{conn.right_hub}"
+        raise KeyError(f"No connection between '{a}' and '{b}'")
