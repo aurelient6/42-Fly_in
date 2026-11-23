@@ -24,3 +24,12 @@ class FileError(Exception):
         """Store the cause."""
         self.message = message
         super().__init__(f"{message}")
+
+
+class DisplayError(Exception):
+    """Error raised when the graphical window cannot be opened."""
+
+    def __init__(self, message: str) -> None:
+        """Store the cause."""
+        self.message = message
+        super().__init__(f"{message}")

@@ -26,6 +26,7 @@ class Graph:
             raise ValueError("Map has no start_hub or no end_hub")
         self.start_hub: Hub = start
         self.end_hub: Hub = end
+        self._connections: list[Connection] = list(map_data.connections)
 
         for conn in map_data.connections:
             self._adj[conn.left_hub].append(conn)
@@ -105,3 +106,11 @@ class Graph:
             if {conn.left_hub, conn.right_hub} == {a, b}:
                 return f"{conn.left_hub}-{conn.right_hub}"
         raise KeyError(f"No connection between '{a}' and '{b}'")
+
+    def hubs(self) -> list[Hub]:
+        """Return all hubs, blocked ones included (used for display)."""
+        return list(self._hubs.values())
+
+    def connections(self) -> list[Connection]:
+        """Return all connections (used for display)."""
+        return list(self._connections)
