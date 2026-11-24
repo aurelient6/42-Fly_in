@@ -174,6 +174,3 @@ class Map(BaseModel):
         if end != 1:
             raise ValueError("One end hub by map")
         return self
-
-    # TODO: test zone names containing [, ] and :
-    # TODO: max_drones on start/end

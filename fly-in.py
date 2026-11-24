@@ -1,3 +1,4 @@
+import argparse
 import sys
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from utils import Utils
 
 
 def show(graph: Graph, paths: list[list[str]], title: str = "") -> None:
-    """Open the graphical view (the text output is already printed)."""
+    """Open the graphical view"""
     try:
         from visualizer import Visualizer
     except ImportError:
@@ -22,14 +23,19 @@ def show(graph: Graph, paths: list[list[str]], title: str = "") -> None:
 
 def main() -> None:
     """Run a map given as argument, or the menu on the 'maps' folder."""
-    if len(sys.argv) > 2:
-        print(
-            "Usage: python fly-in.py <map_file> "
-            "OR python fly-in.py (maps folder used)",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if len(sys.argv) == 1:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "map_file",
+        nargs="?",
+        help="Carte à exécuter (sans argument, ouvre le menu)",
+    )
+    parser.add_argument(
+        "--terminal",
+        action="store_true",
+        help="Affiche le résultat de la simulation dans le terminal",
+    )
+    args = parser.parse_args()
+    if args.map_file is None:
         folder = Path(__file__).parent / "maps"
         if not folder.is_dir():
             print(
@@ -42,16 +48,17 @@ def main() -> None:
         except ImportError:
             print("pygame is not installed: run 'make install'", file=sys.stderr)
             sys.exit(1)
-        run_app(folder)
+        run_app(folder, terminal_output=args.terminal)
         return
     try:
-        graph, planner, paths = SimulationRunner().run(sys.argv[1])
+        graph, planner, paths = SimulationRunner().run(args.map_file)
     except (ParsingError, FileError, UnsolvableMapError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
-    Utils.print_in_color(graph, planner, paths)
+    if args.terminal:
+        Utils.print_in_color(graph, planner, paths)
 
-    title = Path(sys.argv[1]).stem.upper().replace("_", " ")
+    title = Path(args.map_file).stem.upper().replace("_", " ")
     show(graph, paths, title=title)
 
 

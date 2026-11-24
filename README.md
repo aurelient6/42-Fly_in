@@ -18,15 +18,16 @@ Graphe:
 - capacité de start et end passée à nb_drones pour eviter les problemes
 
 Usage:
-- make run <map>: lancement immédiat de la map
-- make run: lancement menu avec les map du dossier maps (si existant).
+- `make run`: lancement du menu avec les cartes du dossier maps.
+- `make run ARGS="--terminal"`: lancement du menu avec l'affichage des résultats dans le terminal.
+- `make run ARGS="maps/easy/01_linear_path.txt --terminal"`: lancement d'une carte avec l'affichage du résultat dans le terminal.
 La structure attendue est un dossier maps contenant 4 sous-dossiers, avec 3 maps.
 Mais le systeme est dynamique, puisqu'il va créer autant de catégories qu'il n'a de sous-dossiers
 S'il y a des fichiers du dossier maps, qui sont hors sous-dossiers, alors ils vont dans la catégorie "autres"
 
 
 Affichage en terminal:
-- conditionné à l'aide d'un flag : TODO
+- conditionné à l'aide du flag `--terminal`.
 
 Construction de map:
 - si une couleur inconnue est fournie, elle est simplement ignorée pour l'affichage. Les couleurs gérées sont: green, blue, red, yellow, black, magenta, cyan, white

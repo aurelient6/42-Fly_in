@@ -4,7 +4,9 @@ VENV    := .venv
 PIP     := $(VENV)/bin/pip
 PY      := $(VENV)/bin/python
 
-# Everything after "run" or "debug" is passed as arguments to the script
+# Pass script arguments through ARGS, e.g.:
+# make run ARGS="maps/easy/01_linear_path.txt --terminal"
+# make run ARGS="--terminal"
 ifneq (,$(filter run debug,$(firstword $(MAKECMDGOALS))))
   ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
   .PHONY: $(ARGS)

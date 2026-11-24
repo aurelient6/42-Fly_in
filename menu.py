@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+import argparse
 from utils import Utils
 import sys
 import pygame
@@ -521,7 +522,7 @@ def build_sectors(folder: Path) -> list[WorldSector]:
     return sectors
 
 
-def run_app(folder: Path) -> None:
+def run_app(folder: Path, terminal_output: bool = False) -> None:
     """Affiche le menu de sélection, lance la simulation choisie, puis revient au menu."""
     sectors = build_sectors(folder)
     if not sectors:
@@ -551,7 +552,8 @@ def run_app(folder: Path) -> None:
             continue
 
         notice = ""
-        Utils.print_in_color(graph, planner, paths)
+        if terminal_output:
+            Utils.print_in_color(graph, planner, paths)
 
         pygame.quit()
         try:
@@ -568,8 +570,21 @@ def run_app(folder: Path) -> None:
 
 
 def main() -> None:
-    maps_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_MAPS_DIR
-    run_app(maps_dir)
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "maps_dir",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_MAPS_DIR,
+        help="Dossier contenant les cartes",
+    )
+    parser.add_argument(
+        "--terminal",
+        action="store_true",
+        help="Affiche le résultat de chaque simulation dans le terminal",
+    )
+    args = parser.parse_args()
+    run_app(args.maps_dir, terminal_output=args.terminal)
 
 
 if __name__ == "__main__":
