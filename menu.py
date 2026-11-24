@@ -8,7 +8,6 @@ import pygame
 from error import DisplayError, FileError, ParsingError, UnsolvableMapError
 from hud_button import HudButton
 from runner import SimulationRunner
-from ui_text import TextTools
 from visualizer import Visualizer  # Adapte le nom de module si nécessaire
 
 
@@ -211,10 +210,10 @@ class MissionCard:
 
         text_x = draw_rect.x + 24
         max_w = draw_rect.width - 24 - 14
-        code = TextTools.fit(self.code_font, self.mission.code, max_w)
-        title = TextTools.fit(self.title_font, self.mission.title, max_w)
+        code = Utils.fit(self.code_font, self.mission.code, max_w)
+        title = Utils.fit(self.title_font, self.mission.title, max_w)
         exists_tag = "FILE OK" if self.exists else "NO FILE"
-        meta = TextTools.fit(
+        meta = Utils.fit(
             self.meta_font, f"{self.mission.summary}  •  {exists_tag}", max_w
         )
         surface.blit(
@@ -412,8 +411,8 @@ def run_sector_select(
             screen.blit(col_layer, (0, 0))
 
             head_w = col.rect.width - 32
-            name = TextTools.fit(sector_font, sector.name, head_w)
-            tag = TextTools.fit(tag_font, sector.tag, head_w)
+            name = Utils.fit(sector_font, sector.name, head_w)
+            tag = Utils.fit(tag_font, sector.tag, head_w)
             screen.blit(
                 sector_font.render(name, True, sector.highlight),
                 (col.rect.x + 16, col.rect.y + 14),
@@ -480,7 +479,7 @@ def run_sector_select(
                 "CLICK A MAP TO LAUNCH  •  WHEEL: SCROLL  •  ESC: QUIT"
             )
             info_color = COLOR_WHITE
-        info_str = TextTools.fit(hud_font, info_str, status_rect.width - 24)
+        info_str = Utils.fit(hud_font, info_str, status_rect.width - 24)
         info_surf = hud_font.render(info_str, True, info_color)
         screen.blit(info_surf, info_surf.get_rect(center=status_rect.center))
 

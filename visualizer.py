@@ -10,7 +10,7 @@ from graph import Graph
 from hud_button import HudButton
 from models import Hub
 from places import Places
-from ui_text import TextTools
+from utils import Utils
 
 Point = tuple[float, float]
 Color = tuple[int, int, int]
@@ -366,7 +366,7 @@ class Visualizer:
             letter = "S" if hub.role == "start_hub" else "E"
             self._text(screen, letter, (x, y), self._font_m, self.TEXT)
 
-        label = TextTools.fit(
+        label = Utils.fit(
             self._font_s, hub.name, self._label_w.get(hub.name, 220)
         )
         self._text(screen, label, (x, y + r + 14), self._font_s, self.TEXT)
@@ -420,7 +420,7 @@ class Visualizer:
         )
 
         if self.title:
-            title = TextTools.fit(
+            title = Utils.fit(
                 self._header_font, self.title, max(120, self.width - 680)
             )
             self._text(
@@ -463,7 +463,7 @@ class Visualizer:
             screen, self.PANEL_BORDER, bottom_bar, width=1, border_radius=6
         )
 
-        controls = TextTools.fit(
+        controls = Utils.fit(
             self._font_s,
             "SPACE play/pause   LEFT/RIGHT step   UP/DOWN speed   R restart   ESC back",
             bottom_bar.width - 24,

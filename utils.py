@@ -1,5 +1,7 @@
 from graph import Graph
 from planner import Planner
+import pygame
+
 
 class Utils:
     COLORS: dict[str, str] = {
@@ -42,3 +44,14 @@ class Utils:
                     code = cls.COLORS[color_name]
                     line = line.replace(hub_name, f"{code}{hub_name}{reset}")
             print(line)
+
+    @staticmethod
+    def fit(font: pygame.font.Font, text: str, max_width: int) -> str:
+        """Return text, shortened with '...' if wider than max_width."""
+        if max_width <= 0:
+            return ""
+        if font.size(text)[0] <= max_width:
+            return text
+        while text and font.size(text + "...")[0] > max_width:
+            text = text[:-1]
+        return text + "..."

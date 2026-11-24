@@ -3,7 +3,7 @@ from collections import deque
 from graph import Graph
 from places import Places, State
 from reservations import Reservations
-from unsolvable_error import UnsolvableMapError
+from error import UnsolvableMapError
 
 
 class TimePathFinder:
