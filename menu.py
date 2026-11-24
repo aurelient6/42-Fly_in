@@ -322,12 +322,25 @@ def run_sector_select(
     scan_y = 0.0
 
     while True:
-        mouse_pos = pygame.mouse.get_pos()
+        display = pygame.display.get_surface()
+        scale = min(
+            display.get_width() / WINDOW_WIDTH,
+            display.get_height() / WINDOW_HEIGHT,
+        )
+        offset_x = (display.get_width() - WINDOW_WIDTH * scale) / 2
+        offset_y = (display.get_height() - WINDOW_HEIGHT * scale) / 2
+        physical_mouse_pos = pygame.mouse.get_pos()
+        mouse_pos = (
+            int((physical_mouse_pos[0] - offset_x) / scale),
+            int((physical_mouse_pos[1] - offset_y) / scale),
+        )
         hovered_card: MissionCard | None = None
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return None
+            if event.type == pygame.VIDEORESIZE:
+                continue
             if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 return None
             if back_button.is_clicked(event):
@@ -471,6 +484,13 @@ def run_sector_select(
         info_surf = hud_font.render(info_str, True, info_color)
         screen.blit(info_surf, info_surf.get_rect(center=status_rect.center))
 
+        display.fill(COLOR_BG_FALLBACK)
+        scaled_size = (
+            max(1, int(WINDOW_WIDTH * scale)),
+            max(1, int(WINDOW_HEIGHT * scale)),
+        )
+        scaled_screen = pygame.transform.smoothscale(screen, scaled_size)
+        display.blit(scaled_screen, (int(offset_x), int(offset_y)))
         pygame.display.flip()
         clock.tick(FPS)
 
@@ -534,7 +554,10 @@ def run_app(folder: Path, terminal_output: bool = False) -> None:
 
     while True:
         pygame.init()
-        screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+        pygame.display.set_mode(
+            (WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE
+        )
+        screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
         pygame.display.set_caption("FLY IN")
         clock = pygame.time.Clock()
         background = load_background(WINDOW_WIDTH, WINDOW_HEIGHT)
