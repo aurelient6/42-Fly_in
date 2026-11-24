@@ -1,19 +1,24 @@
 from dataclasses import dataclass
 from pathlib import Path
+from utils import Utils
 import sys
 import pygame
 
 from error import DisplayError, FileError, ParsingError, UnsolvableMapError
+from hud_button import HudButton
 from runner import SimulationRunner
-from visualizer import Visualizer  # Adapte ce nom de module si nécessaire
+from ui_text import TextTools
+from visualizer import Visualizer  # Adapte le nom de module si nécessaire
 
 
 # --- CONFIGURATION ---
 WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 720
 FPS = 60
+CARD_H = 88
+CARD_GAP = 14
 DEFAULT_MAPS_DIR = Path("maps")
-BG_IMAGE_PATH = Path("background.jpg")
+BG_IMAGE_PATH = Path(__file__).parent / "background.jpg"
 
 # Palette de couleurs (tirée du thème HUD)
 COLOR_BG_FALLBACK = (8, 20, 33)
@@ -54,6 +59,19 @@ class WorldSector:
     accent: tuple[int, int, int]
     highlight: tuple[int, int, int]
     missions: list[MapMission]
+
+
+@dataclass
+class ColumnView:
+    """A sector column with its cards and its scroll state."""
+
+    sector: WorldSector
+    rect: pygame.Rect
+    viewport: pygame.Rect
+    cards: list["MissionCard"]
+    base_ys: list[int]
+    max_scroll: int
+    scroll: int = 0
 
 
 def load_font(
@@ -112,21 +130,6 @@ def draw_glow_text(
     return rect
 
 
-def get_chamfered_points(rect: pygame.Rect, chamfer: int = 16) -> list[tuple[int, int]]:
-    """Retourne les sommets d'un rectangle aux coins coupés (style HUD sci-fi)."""
-    x, y, w, h = rect.x, rect.y, rect.width, rect.height
-    return [
-        (x + chamfer, y),
-        (x + w - chamfer, y),
-        (x + w, y + chamfer),
-        (x + w, y + h - chamfer),
-        (x + w - chamfer, y + h),
-        (x + chamfer, y + h),
-        (x, y + h - chamfer),
-        (x, y + chamfer),
-    ]
-
-
 def draw_target_brackets(
     surface: pygame.Surface,
     rect: pygame.Rect,
@@ -150,99 +153,6 @@ def draw_target_brackets(
     pygame.draw.line(surface, color, (x + w, y + h), (x + w, y + h - arm), thickness)
 
 
-class HudButton:
-    """Bouton interactif au style HUD futuriste."""
-
-    def __init__(
-        self,
-        rect: pygame.Rect,
-        label: str,
-        accent_color: tuple[int, int, int],
-        highlight_color: tuple[int, int, int],
-        icon_type: str | None,
-        font: pygame.font.Font,
-        chamfer: int = 16,
-    ) -> None:
-        self.rect = rect
-        self.label = label
-        self.accent_color = accent_color
-        self.highlight_color = highlight_color
-        self.icon_type = icon_type
-        self.font = font
-        self.chamfer = chamfer
-        self.is_hovered = False
-
-    def update(self, mouse_pos: tuple[int, int]) -> None:
-        self.is_hovered = self.rect.collidepoint(mouse_pos)
-
-    def is_clicked(self, event: pygame.event.Event) -> bool:
-        return (
-            event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
-            and self.is_hovered
-        )
-
-    def draw(self, surface: pygame.Surface) -> None:
-        draw_rect = self.rect.inflate(8, 6) if self.is_hovered else self.rect
-        points = get_chamfered_points(draw_rect, chamfer=self.chamfer)
-
-        btn_layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
-
-        glow_alpha = 90 if self.is_hovered else 45
-        for offset in (8, 4):
-            outer_pts = get_chamfered_points(
-                draw_rect.inflate(offset * 2, offset * 2), self.chamfer + 2
-            )
-            pygame.draw.polygon(
-                btn_layer, (*self.accent_color, glow_alpha // 2), outer_pts, width=3
-            )
-
-        bg_alpha = 155 if self.is_hovered else 100
-        r, g, b = self.accent_color
-        pygame.draw.polygon(btn_layer, (r // 4, g // 4, b // 4, bg_alpha), points)
-
-        border_color = self.highlight_color if self.is_hovered else self.accent_color
-        pygame.draw.polygon(btn_layer, (*border_color, 240), points, width=3)
-
-        inner_pts = get_chamfered_points(
-            draw_rect.inflate(-10, -10), chamfer=max(6, self.chamfer - 4)
-        )
-        pygame.draw.polygon(btn_layer, (*self.accent_color, 130), inner_pts, width=1)
-
-        surface.blit(btn_layer, (0, 0))
-
-        icon_offset = 0
-        if self.icon_type is not None:
-            icon_x = draw_rect.x + 38
-            icon_y = draw_rect.centery
-            icon_offset = 16
-            if self.icon_type == "play":
-                tri = [
-                    (icon_x - 7, icon_y - 11),
-                    (icon_x - 7, icon_y + 11),
-                    (icon_x + 12, icon_y),
-                ]
-                pygame.draw.polygon(surface, COLOR_WHITE, tri)
-            elif self.icon_type == "power":
-                pygame.draw.circle(surface, COLOR_WHITE, (icon_x, icon_y + 1), 10, width=2)
-                pygame.draw.line(
-                    surface, COLOR_WHITE, (icon_x, icon_y - 12), (icon_x, icon_y - 1), width=3
-                )
-            elif self.icon_type == "back":
-                arr = [
-                    (icon_x + 6, icon_y - 8),
-                    (icon_x - 6, icon_y),
-                    (icon_x + 6, icon_y + 8),
-                ]
-                pygame.draw.lines(surface, COLOR_WHITE, False, arr, width=3)
-
-        text_surf = self.font.render(self.label, True, COLOR_WHITE)
-        text_rect = text_surf.get_rect(
-            center=(draw_rect.centerx + icon_offset, draw_rect.centery)
-        )
-        surface.blit(text_surf, text_rect)
-
-
 class MissionCard:
     """Carte de sélection d'une map dans un secteur."""
 
@@ -264,6 +174,7 @@ class MissionCard:
         self.title_font = title_font
         self.meta_font = meta_font
         self.is_hovered = False
+        self.exists = mission.path.exists()
 
     def update(self, mouse_pos: tuple[int, int]) -> None:
         self.is_hovered = self.rect.collidepoint(mouse_pos)
@@ -277,7 +188,7 @@ class MissionCard:
 
     def draw(self, surface: pygame.Surface) -> None:
         draw_rect = self.rect.inflate(6, 4) if self.is_hovered else self.rect
-        points = get_chamfered_points(draw_rect, chamfer=12)
+        points = HudButton.get_chamfered_points(draw_rect, chamfer=12)
 
         layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
         r, g, b = self.accent
@@ -298,16 +209,25 @@ class MissionCard:
         surface.blit(layer, (0, 0))
 
         text_x = draw_rect.x + 24
-        code_surf = self.code_font.render(self.mission.code, True, border_color)
-        surface.blit(code_surf, (text_x, draw_rect.y + 12))
-
-        title_surf = self.title_font.render(self.mission.title, True, COLOR_WHITE)
-        surface.blit(title_surf, (text_x, draw_rect.y + 34))
-
-        exists_tag = "FILE OK" if self.mission.path.exists() else "NO FILE"
-        meta_text = f"{self.mission.summary}  •  {exists_tag}"
-        meta_surf = self.meta_font.render(meta_text, True, COLOR_MUTED)
-        surface.blit(meta_surf, (text_x, draw_rect.y + 62))
+        max_w = draw_rect.width - 24 - 14
+        code = TextTools.fit(self.code_font, self.mission.code, max_w)
+        title = TextTools.fit(self.title_font, self.mission.title, max_w)
+        exists_tag = "FILE OK" if self.exists else "NO FILE"
+        meta = TextTools.fit(
+            self.meta_font, f"{self.mission.summary}  •  {exists_tag}", max_w
+        )
+        surface.blit(
+            self.code_font.render(code, True, border_color),
+            (text_x, draw_rect.y + 12),
+        )
+        surface.blit(
+            self.title_font.render(title, True, COLOR_WHITE),
+            (text_x, draw_rect.y + 34),
+        )
+        surface.blit(
+            self.meta_font.render(meta, True, COLOR_MUTED),
+            (text_x, draw_rect.y + 62),
+        )
 
         if self.is_hovered:
             draw_target_brackets(
@@ -322,18 +242,28 @@ def run_sector_select(
     sectors: list[WorldSector],
     notice: str = "",
 ) -> MapMission | None:
-    """Affiche les secteurs (EASY, MEDIUM, HARD, etc.) et leurs maps."""
+    """Show the sectors and their maps (scrollable). Return the choice."""
     header_font = load_font(
         42, bold=True, candidates=["impact", "bahnschrift", "arialblack"]
     )
-    sector_font = load_font(28, bold=True, candidates=["bahnschrift", "twcen", "arial"])
-    tag_font = load_font(15, bold=False, candidates=["consolas", "ubuntumono", "arial"])
-    code_font = load_font(15, bold=True, candidates=["consolas", "ubuntumono", "arial"])
+    sector_font = load_font(
+        28, bold=True, candidates=["bahnschrift", "twcen", "arial"]
+    )
+    tag_font = load_font(
+        15, bold=False, candidates=["consolas", "ubuntumono", "arial"]
+    )
+    code_font = load_font(
+        15, bold=True, candidates=["consolas", "ubuntumono", "arial"]
+    )
     card_title_font = load_font(
         22, bold=True, candidates=["bahnschrift", "twcen", "arial"]
     )
-    meta_font = load_font(14, bold=False, candidates=["consolas", "ubuntumono", "arial"])
-    hud_font = load_font(18, bold=True, candidates=["bahnschrift", "consolas", "arial"])
+    meta_font = load_font(
+        14, bold=False, candidates=["consolas", "ubuntumono", "arial"]
+    )
+    hud_font = load_font(
+        18, bold=True, candidates=["bahnschrift", "consolas", "arial"]
+    )
 
     back_button = HudButton(
         rect=pygame.Rect(36, 28, 150, 44),
@@ -345,7 +275,6 @@ def run_sector_select(
         chamfer=10,
     )
 
-    # Disposition des colonnes de secteurs
     margin_x = 48
     col_gap = 28
     top_y = 92
@@ -353,40 +282,42 @@ def run_sector_select(
     col_height = WINDOW_HEIGHT - top_y - bottom_bar_h - 28
     cols = max(1, len(sectors))
     col_width = (WINDOW_WIDTH - margin_x * 2 - col_gap * (cols - 1)) // cols
-    cards: list[MissionCard] = []
-    col_rects: list[tuple[WorldSector, pygame.Rect]] = []
+    card_w = col_width - 40  # room left for the scrollbar
 
+    columns: list[ColumnView] = []
     for col_idx, sector in enumerate(sectors):
         col_x = margin_x + col_idx * (col_width + col_gap)
         col_rect = pygame.Rect(col_x, top_y, col_width, col_height)
-        col_rects.append((sector, col_rect))
-
-        card_gap = 14
-        cards_start_y = top_y + 78
-        available_h = col_rect.bottom - cards_start_y - 14
-        n = max(1, len(sector.missions))
-        card_h = min(96, max(44, (available_h - card_gap * (n - 1)) // n))
-        card_w = col_width - 28
-
+        start_y = top_y + 78
+        viewport = pygame.Rect(
+            col_x + 6, start_y - 4,
+            col_width - 12, col_rect.bottom - start_y - 4,
+        )
+        n = len(sector.missions)
+        total_h = n * CARD_H + max(0, n - 1) * CARD_GAP
+        column = ColumnView(
+            sector=sector, rect=col_rect, viewport=viewport,
+            cards=[], base_ys=[],
+            max_scroll=max(0, total_h - viewport.height + 4),
+        )
         for m_idx, mission in enumerate(sector.missions):
-            card_y = cards_start_y + m_idx * (card_h + card_gap)
-            card_rect = pygame.Rect(col_x + 14, card_y, card_w, card_h)
-            cards.append(
-                MissionCard(
-                    rect=card_rect,
-                    mission=mission,
-                    accent=sector.accent,
-                    highlight=sector.highlight,
-                    code_font=code_font,
-                    title_font=card_title_font,
-                    meta_font=meta_font,
-                )
-            )
+            base_y = start_y + m_idx * (CARD_H + CARD_GAP)
+            column.cards.append(MissionCard(
+                rect=pygame.Rect(col_x + 14, base_y, card_w, CARD_H),
+                mission=mission,
+                accent=sector.accent,
+                highlight=sector.highlight,
+                code_font=code_font,
+                title_font=card_title_font,
+                meta_font=meta_font,
+            ))
+            column.base_ys.append(base_y)
+        columns.append(column)
 
-    # Voile sombre semi-transparent pour garder le texte très lisible sur la carte
-    dim_overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+    dim_overlay = pygame.Surface(
+        (WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA
+    )
     dim_overlay.fill((6, 15, 26, 175))
-
     scan_y = 0.0
 
     while True:
@@ -395,24 +326,30 @@ def run_sector_select(
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                 return None
             if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                 return None
             if back_button.is_clicked(event):
-                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                 return None
-            for card in cards:
-                if card.is_clicked(event):
-                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                    return card.mission
+            if event.type == pygame.MOUSEWHEEL:
+                for col in columns:
+                    if col.rect.collidepoint(mouse_pos):
+                        col.scroll = max(
+                            0, min(col.max_scroll, col.scroll - event.y * 40)
+                        )
+            for col in columns:
+                for card in col.cards:
+                    if card.is_clicked(event):
+                        return card.mission
 
         back_button.update(mouse_pos)
-        for card in cards:
-            card.update(mouse_pos)
-            if card.is_hovered:
-                hovered_card = card
+        for col in columns:
+            inside = col.viewport.collidepoint(mouse_pos)
+            for card, base_y in zip(col.cards, col.base_ys):
+                card.rect.y = base_y - col.scroll
+                card.update(mouse_pos if inside else (-1, -1))
+                if card.is_hovered:
+                    hovered_card = card
 
         pygame.mouse.set_cursor(
             pygame.SYSTEM_CURSOR_HAND
@@ -421,20 +358,18 @@ def run_sector_select(
         )
 
         scan_y = (scan_y + 1.8) % WINDOW_HEIGHT
-
-        # Rendu du fond + voile tactique
         if background is not None:
             screen.blit(background, (0, 0))
         else:
             screen.fill(COLOR_BG_FALLBACK)
         screen.blit(dim_overlay, (0, 0))
 
-        # Ligne de balayage HUD discrète
         scan_layer = pygame.Surface((WINDOW_WIDTH, 4), pygame.SRCALPHA)
-        pygame.draw.line(scan_layer, (*COLOR_CYAN, 38), (0, 1), (WINDOW_WIDTH, 1), 2)
+        pygame.draw.line(
+            scan_layer, (*COLOR_CYAN, 38), (0, 1), (WINDOW_WIDTH, 1), 2
+        )
         screen.blit(scan_layer, (0, int(scan_y)))
 
-        # Titre de l'écran
         draw_glow_text(
             surface=screen,
             text="SELECT SECTOR & MAP",
@@ -446,59 +381,92 @@ def run_sector_select(
         )
         back_button.draw(screen)
 
-        # Colonnes des secteurs
-        for sector, col_rect in col_rects:
-            col_layer = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+        for col in columns:
+            sector = col.sector
+            col_layer = pygame.Surface(
+                (WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA
+            )
             r, g, b = sector.accent
             pygame.draw.rect(
-                col_layer, (r // 6, g // 6, b // 6, 115), col_rect, border_radius=8
+                col_layer, (r // 6, g // 6, b // 6, 115), col.rect,
+                border_radius=8,
             )
             pygame.draw.rect(
-                col_layer, (*sector.accent, 130), col_rect, width=1, border_radius=8
+                col_layer, (*sector.accent, 130), col.rect, width=1,
+                border_radius=8,
             )
             screen.blit(col_layer, (0, 0))
 
-            sec_surf = sector_font.render(sector.name, True, sector.highlight)
-            screen.blit(sec_surf, (col_rect.x + 16, col_rect.y + 14))
-
-            tag_surf = tag_font.render(sector.tag, True, COLOR_MUTED)
-            screen.blit(tag_surf, (col_rect.x + 16, col_rect.y + 46))
-
+            head_w = col.rect.width - 32
+            name = TextTools.fit(sector_font, sector.name, head_w)
+            tag = TextTools.fit(tag_font, sector.tag, head_w)
+            screen.blit(
+                sector_font.render(name, True, sector.highlight),
+                (col.rect.x + 16, col.rect.y + 14),
+            )
+            screen.blit(
+                tag_font.render(tag, True, COLOR_MUTED),
+                (col.rect.x + 16, col.rect.y + 46),
+            )
             pygame.draw.line(
-                screen,
-                sector.accent,
-                (col_rect.x + 14, col_rect.y + 68),
-                (col_rect.right - 14, col_rect.y + 68),
-                1,
+                screen, sector.accent,
+                (col.rect.x + 14, col.rect.y + 68),
+                (col.rect.right - 14, col.rect.y + 68), 1,
             )
 
-        # Cartes de maps
-        for card in cards:
-            card.draw(screen)
+            screen.set_clip(col.viewport)
+            for card in col.cards:
+                card.draw(screen)
+            screen.set_clip(None)
 
-        # Bandeau de télémétrie en bas
+            if col.max_scroll > 0:
+                track = pygame.Rect(
+                    col.rect.right - 14, col.viewport.top,
+                    5, col.viewport.height,
+                )
+                pygame.draw.rect(
+                    screen, (*sector.accent,), track, width=1,
+                    border_radius=2,
+                )
+                ratio = col.viewport.height / (
+                    col.viewport.height + col.max_scroll
+                )
+                thumb_h = max(24, int(track.height * ratio))
+                thumb_y = track.top + int(
+                    (track.height - thumb_h) * col.scroll / col.max_scroll
+                )
+                pygame.draw.rect(
+                    screen, sector.highlight,
+                    pygame.Rect(track.x, thumb_y, track.width, thumb_h),
+                    border_radius=2,
+                )
+
         status_rect = pygame.Rect(
-            margin_x,
-            WINDOW_HEIGHT - bottom_bar_h - 10,
-            WINDOW_WIDTH - margin_x * 2,
-            54,
+            margin_x, WINDOW_HEIGHT - bottom_bar_h - 10,
+            WINDOW_WIDTH - margin_x * 2, 54,
         )
         pygame.draw.rect(screen, (10, 24, 38), status_rect, border_radius=6)
-        pygame.draw.rect(screen, COLOR_CYAN, status_rect, width=1, border_radius=6)
+        pygame.draw.rect(
+            screen, COLOR_CYAN, status_rect, width=1, border_radius=6
+        )
 
         if hovered_card is not None:
             info_str = (
-                f"[{hovered_card.mission.world}] {hovered_card.mission.code} — "
-                f"{hovered_card.mission.title}  |  PATH: {hovered_card.mission.path}"
+                f"[{hovered_card.mission.world}] "
+                f"{hovered_card.mission.code} — "
+                f"{hovered_card.mission.title}  |  "
+                f"PATH: {hovered_card.mission.path}"
             )
             info_color = hovered_card.highlight
         elif notice:
-            info_str = notice[:120]
+            info_str = notice
             info_color = (255, 110, 110)
         else:
-            info_str = "CLICK A MAP TO LAUNCH THE SIMULATION  •  ESC: QUIT"
+            info_str = (
+                "CLICK A MAP TO LAUNCH  •  WHEEL: SCROLL  •  ESC: QUIT"
+            )
             info_color = COLOR_WHITE
-
+        info_str = TextTools.fit(hud_font, info_str, status_rect.width - 24)
         info_surf = hud_font.render(info_str, True, info_color)
         screen.blit(info_surf, info_surf.get_rect(center=status_rect.center))
 
@@ -571,6 +539,7 @@ def run_app(folder: Path) -> None:
         background = load_background(WINDOW_WIDTH, WINDOW_HEIGHT)
 
         mission = run_sector_select(screen, clock, background, sectors, notice)
+        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
         if mission is None:
             break
 
@@ -582,12 +551,16 @@ def run_app(folder: Path) -> None:
             continue
 
         notice = ""
-        #for line in planner.to_lines(paths):
-        #    print(line)
+        Utils.print_in_color(graph, planner, paths)
 
         pygame.quit()
         try:
-            Visualizer(graph, paths).run()
+            Visualizer(
+                graph,
+                paths,
+                title=f"{mission.world} - {mission.title}",
+                back_label="MENU",
+            ).run()
         except DisplayError as e:
             print(f"Warning: {e}", file=sys.stderr)
 

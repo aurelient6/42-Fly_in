@@ -7,6 +7,7 @@ Protections against:
 - doublons connections
 - connections inverses
 
+Double parsing? Pydantic et maison. Ainsi, je peux créer facilement des objets avec Pydantic et comme ça on peut juste reutiliser la classe pydantic si quelqu'un veut recuperer le projet à partir d'une classe TODO vérifier ca
 
 - deux zones ne peuvent pas partager les mêmes coordonnées (règle ajoutée, non imposée par le sujet
 - type de zone ignoré ainsi que max drones sur le start et end: valeur ignorée donc non validée
@@ -18,8 +19,17 @@ Graphe:
 
 Usage:
 - make run <map>: lancement immédiat de la map
-- make run: lancement menu avec les map du dossier maps (si existant). La structure attendue est
+- make run: lancement menu avec les map du dossier maps (si existant).
+La structure attendue est un dossier maps contenant 4 sous-dossiers, avec 3 maps.
+Mais le systeme est dynamique, puisqu'il va créer autant de catégories qu'il n'a de sous-dossiers
+S'il y a des fichiers du dossier maps, qui sont hors sous-dossiers, alors ils vont dans la catégorie "autres"
 
+
+Affichage en terminal:
+- conditionné à l'aide d'un flag : TODO
+
+Construction de map:
+- si une couleur inconnue est fournie, elle est simplement ignorée pour l'affichage. Les couleurs gérées sont: green, blue, red, yellow, black, magenta, cyan, white
 
 Steps:
 1. parsing, objet Map

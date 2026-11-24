@@ -7,8 +7,10 @@ import pygame
 
 from error import DisplayError
 from graph import Graph
+from hud_button import HudButton
 from models import Hub
 from places import Places
+from ui_text import TextTools
 
 Point = tuple[float, float]
 Color = tuple[int, int, int]
@@ -22,10 +24,10 @@ class Visualizer:
     """
 
     WIDTH = 1280
-    HEIGHT = 720
-    TOP = 88
+    HEIGHT = 760
+    TOP = 120
     BOTTOM = 68
-    MARGIN = 70
+    MARGIN = 60
 
     BG: Color = (8, 20, 33)
     GRID: Color = (18, 42, 66)
@@ -48,15 +50,27 @@ class Visualizer:
     RESTRICTED: Color = (245, 130, 32)
     PRIORITY: Color = (192, 132, 252)
 
-    def __init__(self, graph: Graph, paths: list[list[str]]) -> None:
+    def __init__(
+        self,
+        graph: Graph,
+        paths: list[list[str]],
+        title: str = "",
+        back_label: str = "QUIT",
+    ) -> None:
         """Store the data and compute the screen layout.
 
         Args:
             graph: The graph of the map.
             paths: One path (one place per turn) per drone.
+            title: Optional title displayed in the HUD and window caption.
+            back_label: Label shown on the top-left back/quit button.
         """
         self.graph = graph
         self.paths = paths
+        self.title = title
+        self.back_label = back_label
+        self.width = self.WIDTH
+        self.height = self.HEIGHT
         self.total: int = max(len(p) for p in paths) - 1 if paths else 0
         self.turn: int = 0
         self.progress: float = 0.0
@@ -64,13 +78,32 @@ class Visualizer:
         self.speed: float = 1.5
         self._hubs: list[Hub] = graph.hubs()
         self._pos: dict[str, Point] = {}
+        self._label_w: dict[str, int] = {}
         self._radius: int = 20
         self._drone_r: int = 9
-        self._compute_layout()
         pygame.font.init()
-        self._font_s = self._load_font(16, bold=False, candidates=["consolas", "ubuntumono", "arial"])
-        self._font_m = self._load_font(22, bold=True, candidates=["bahnschrift", "twcen", "arial"])
-        self._font_l = self._load_font(34, bold=True, candidates=["impact", "bahnschrift", "arialblack"])
+        self._font_s = self._load_font(
+            18, bold=False, candidates=["consolas", "ubuntumono", "arial"]
+        )
+        self._font_m = self._load_font(
+            26, bold=True, candidates=["bahnschrift", "twcen", "arial"]
+        )
+        self._font_button = self._load_font(
+            18, bold=True, candidates=["bahnschrift", "consolas", "arial"]
+        )
+        self._header_font = self._load_font(
+            42, bold=True, candidates=["impact", "bahnschrift", "arialblack"]
+        )
+        self._back_button = HudButton(
+            rect=pygame.Rect(36, 0, 150, 44),
+            label=self.back_label,
+            accent_color=self.CYAN,
+            highlight_color=self.CYAN_LIGHT,
+            icon_type="back",
+            font=self._font_button,
+            chamfer=10,
+        )
+        self._compute_layout()
 
     @staticmethod
     def _load_font(
@@ -119,8 +152,13 @@ class Visualizer:
         surface.blit(layer, (0, 0))
 
     def _compute_layout(self) -> None:
-        """Convert map coordinates into pixels (fit + center)."""
+        """Convert map coordinates into pixels, fit the window."""
+        self._back_button.rect = pygame.Rect(
+            36, (self.TOP - 44) // 2, 150, 44
+        )
         if not self._hubs:
+            self._pos = {}
+            self._label_w = {}
             return
         xs = [h.x for h in self._hubs]
         ys = [h.y for h in self._hubs]
@@ -128,19 +166,31 @@ class Visualizer:
         min_y, max_y = min(ys), max(ys)
         span_x = max(max_x - min_x, 1)
         span_y = max(max_y - min_y, 1)
-        avail_w = self.WIDTH - 2 * self.MARGIN
-        avail_h = self.HEIGHT - self.TOP - self.BOTTOM - 2 * self.MARGIN
-        scale = min(avail_w / span_x, avail_h / span_y, 160.0)
+        avail_w = self.width - 2 * self.MARGIN
+        avail_h = self.height - self.TOP - self.BOTTOM - 2 * self.MARGIN
+        scale = min(avail_w / span_x, avail_h / span_y, 260.0)
         used_w = (max_x - min_x) * scale
         used_h = (max_y - min_y) * scale
-        left = (self.WIDTH - used_w) / 2
-        top = self.TOP + (self.HEIGHT - self.TOP - self.BOTTOM - used_h) / 2
+        left = (self.width - used_w) / 2
+        top = self.TOP + (self.height - self.TOP - self.BOTTOM - used_h) / 2
+        self._pos = {}
         for h in self._hubs:
             px = left + (h.x - min_x) * scale
             py = top + (max_y - h.y) * scale  # y axis points up
             self._pos[h.name] = (px, py)
-        self._radius = int(max(12, min(30, scale * 0.28)))
+        self._radius = int(max(10, min(36, scale * 0.3)))
         self._drone_r = max(6, int(self._radius * 0.45))
+        self._label_w = {}
+        for h in self._hubs:
+            px, py = self._pos[h.name]
+            best = 220.0
+            for o in self._hubs:
+                if o is h:
+                    continue
+                ox, oy = self._pos[o.name]
+                if abs(oy - py) < 36:
+                    best = min(best, abs(ox - px) - 6)
+            self._label_w[h.name] = max(30, int(best))
 
     def _place_point(self, place: str) -> Point:
         """Return the pixel position of a zone, or mid-link in transit."""
@@ -236,10 +286,12 @@ class Visualizer:
 
     def _draw_grid(self, screen: pygame.Surface, step: int = 40) -> None:
         """Draw a subtle tactical background grid."""
-        for x in range(0, self.WIDTH, step):
-            pygame.draw.line(screen, self.GRID, (x, self.TOP), (x, self.HEIGHT - self.BOTTOM), 1)
-        for y in range(self.TOP, self.HEIGHT - self.BOTTOM, step):
-            pygame.draw.line(screen, self.GRID, (0, y), (self.WIDTH, y), 1)
+        for x in range(0, self.width, step):
+            pygame.draw.line(
+                screen, self.GRID, (x, self.TOP), (x, self.height - self.BOTTOM), 1
+            )
+        for y in range(self.TOP, self.height - self.BOTTOM, step):
+            pygame.draw.line(screen, self.GRID, (0, y), (self.width, y), 1)
 
     def _draw_links(self, screen: pygame.Surface) -> None:
         """Draw connections with neon glow; thicker when capacity is larger."""
@@ -257,7 +309,9 @@ class Visualizer:
             pygame.draw.line(screen, line_color, a, b, width)
             if conn.max_link_capacity > 1:
                 mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-                self._text(screen, f"x{conn.max_link_capacity}", mid, self._font_s, self.CYAN_LIGHT)
+                self._text(
+                    screen, f"x{conn.max_link_capacity}", mid, self._font_s, self.CYAN_LIGHT
+                )
 
     def _draw_zone(
         self, screen: pygame.Surface, hub: Hub, occ: dict[str, int]
@@ -292,10 +346,18 @@ class Visualizer:
         if zone == "blocked":
             d = int(r * 0.6)
             pygame.draw.line(
-                screen, self.ORANGE, (center[0] - d, center[1] - d), (center[0] + d, center[1] + d), 3
+                screen,
+                self.ORANGE,
+                (center[0] - d, center[1] - d),
+                (center[0] + d, center[1] + d),
+                3,
             )
             pygame.draw.line(
-                screen, self.ORANGE, (center[0] - d, center[1] + d), (center[0] + d, center[1] - d), 3
+                screen,
+                self.ORANGE,
+                (center[0] - d, center[1] + d),
+                (center[0] + d, center[1] - d),
+                3,
             )
 
         if special:
@@ -304,8 +366,11 @@ class Visualizer:
             letter = "S" if hub.role == "start_hub" else "E"
             self._text(screen, letter, (x, y), self._font_m, self.TEXT)
 
-        self._text(screen, hub.name, (x, y + r + 14), self._font_s, self.TEXT)
-        
+        label = TextTools.fit(
+            self._font_s, hub.name, self._label_w.get(hub.name, 220)
+        )
+        self._text(screen, label, (x, y + r + 14), self._font_s, self.TEXT)
+
         if zone != "blocked" and not special:
             n = occ.get(hub.name, 0)
             cap = hub.metadata.max_drones
@@ -317,38 +382,54 @@ class Visualizer:
         for i, (x, y) in self._visible_drones():
             color = self._drone_color(i)
             center = (int(x), int(y))
-            self._draw_glow_circle(screen, color, center, self._drone_r, alpha=45, rings=1)
+            self._draw_glow_circle(
+                screen, color, center, self._drone_r, alpha=45, rings=1
+            )
             pygame.draw.circle(screen, self.TEXT, center, self._drone_r + 2)
             pygame.draw.circle(screen, color, center, self._drone_r)
             if self._drone_r >= 8:
                 self._text(screen, str(i + 1), (x, y), self._font_s, self.BG)
 
     def _draw_hud(self, screen: pygame.Surface) -> None:
-        """Draw top telemetry bar, progress gauge, and bottom controls bar."""
-        top_bar = pygame.Rect(16, 10, self.WIDTH - 32, self.TOP - 22)
+        """Draw turn, delivered, title, back button, progress, controls."""
+        top_bar = pygame.Rect(16, 10, self.width - 32, self.TOP - 22)
         pygame.draw.rect(screen, self.PANEL_BG, top_bar, border_radius=6)
         pygame.draw.rect(screen, self.PANEL_BORDER, top_bar, width=1, border_radius=6)
 
         done = self._delivered()
+        t = min(self.turn, self.total)
         n = len(self.paths)
-        cur_turn = min(self.turn, self.total)
 
+        turn_label = f"TURN {t} / {self.total}"
+        delivered_label = f"DELIVERED {done} / {n}"
         self._text(
             screen,
-            f"TURN {cur_turn} / {self.total}",
-            (32, 18),
-            self._font_l,
+            turn_label,
+            (self.width - 28 - self._header_font.size(turn_label)[0], 16),
+            self._header_font,
             self.CYAN_LIGHT,
             center=False,
         )
         self._text(
             screen,
-            f"DELIVERED {done} / {n}",
-            (250, 25),
+            delivered_label,
+            (self.width - 28 - self._font_m.size(delivered_label)[0], 70),
             self._font_m,
-            self.TEXT,
+            self.MUTED,
             center=False,
         )
+
+        if self.title:
+            title = TextTools.fit(
+                self._header_font, self.title, max(120, self.width - 680)
+            )
+            self._text(
+                screen,
+                title,
+                (self.width / 2, 32),
+                self._header_font,
+                self.PRIORITY,
+            )
 
         if self.turn >= self.total:
             state = "DONE"
@@ -359,30 +440,63 @@ class Visualizer:
 
         self._text(
             screen,
-            f"{state}  •  SPEED x{self.speed:.2f}",
-            (self.WIDTH - 310, 25),
+            f"{state}   speed x{self.speed:.2f}",
+            (self.width / 2, 78),
             self._font_m,
             state_color,
-            center=False,
         )
 
-        ratio = 1.0 if self.total == 0 else ((cur_turn + self.progress) / self.total)
-        bar = pygame.Rect(24, self.TOP - 8, self.WIDTH - 48, 6)
+        self._back_button.update(pygame.mouse.get_pos())
+        self._back_button.draw(screen)
+
+        ratio = 1.0 if self.total == 0 else ((t + self.progress) / self.total)
+        bar = pygame.Rect(24, self.TOP - 10, self.width - 48, 6)
         pygame.draw.rect(screen, self.LINK_DIM, bar, border_radius=3)
         fill = pygame.Rect(bar.x, bar.y, int(bar.w * min(ratio, 1.0)), bar.h)
         pygame.draw.rect(screen, self.CYAN, fill, border_radius=3)
 
-        bottom_bar = pygame.Rect(16, self.HEIGHT - self.BOTTOM + 8, self.WIDTH - 32, self.BOTTOM - 18)
+        bottom_bar = pygame.Rect(
+            16, self.height - self.BOTTOM + 8, self.width - 32, self.BOTTOM - 18
+        )
         pygame.draw.rect(screen, self.PANEL_BG, bottom_bar, border_radius=6)
-        pygame.draw.rect(screen, self.PANEL_BORDER, bottom_bar, width=1, border_radius=6)
+        pygame.draw.rect(
+            screen, self.PANEL_BORDER, bottom_bar, width=1, border_radius=6
+        )
 
+        controls = TextTools.fit(
+            self._font_s,
+            "SPACE play/pause   LEFT/RIGHT step   UP/DOWN speed   R restart   ESC back",
+            bottom_bar.width - 24,
+        )
         self._text(
             screen,
-            "SPACE: PLAY/PAUSE   •   LEFT/RIGHT: STEP   •   UP/DOWN: SPEED   •   R: RESTART   •   ESC/Q: QUIT",
-            (self.WIDTH / 2, bottom_bar.centery),
+            controls,
+            (self.width / 2, bottom_bar.centery),
             self._font_s,
             self.MUTED,
         )
+
+    def _draw_tooltip(self, screen: pygame.Surface) -> None:
+        """Show the full name and details of the hovered zone."""
+        mx, my = pygame.mouse.get_pos()
+        for hub in self._hubs:
+            x, y = self._pos[hub.name]
+            if math.hypot(mx - x, my - y) > self._radius * 1.3:
+                continue
+            cap = "unlimited" if hub.role != "hub" else str(hub.metadata.max_drones)
+            lines = [hub.name, f"{hub.metadata.zone}  |  max {cap}"]
+            surfs = [self._font_m.render(s, True, self.TEXT) for s in lines]
+            w = max(s.get_width() for s in surfs) + 20
+            h = sum(s.get_height() for s in surfs) + 16
+            box = pygame.Rect(mx + 14, my + 14, w, h)
+            box.clamp_ip(screen.get_rect())
+            pygame.draw.rect(screen, self.PANEL_BG, box, border_radius=6)
+            pygame.draw.rect(screen, self.PANEL_BORDER, box, 1, border_radius=6)
+            yy = box.y + 8
+            for s in surfs:
+                screen.blit(s, (box.x + 10, yy))
+                yy += s.get_height()
+            return
 
     def _draw(self, screen: pygame.Surface) -> None:
         """Redraw the whole frame."""
@@ -394,6 +508,7 @@ class Visualizer:
             self._draw_zone(screen, hub, occ)
         self._draw_drones(screen)
         self._draw_hud(screen)
+        self._draw_tooltip(screen)
 
     def _restart(self) -> None:
         """Go back to turn 0 and play."""
@@ -406,6 +521,16 @@ class Visualizer:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return False
+            if event.type == pygame.VIDEORESIZE:
+                self.width = max(640, event.w)
+                self.height = max(480, event.h)
+                self._compute_layout()
+                continue
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                self._back_button.update(event.pos)
+                if self._back_button.is_clicked(event):
+                    return False
+                continue
             if event.type != pygame.KEYDOWN:
                 continue
             if event.key in (pygame.K_ESCAPE, pygame.K_q):
@@ -453,11 +578,13 @@ class Visualizer:
         """
         try:
             pygame.init()
-            screen = pygame.display.set_mode((self.WIDTH, self.HEIGHT))
+            screen = pygame.display.set_mode(
+                (self.width, self.height), pygame.RESIZABLE
+            )
         except pygame.error as e:
             pygame.quit()
             raise DisplayError(f"Cannot open window: {e}") from e
-        pygame.display.set_caption("FLY IN — Simulation")
+        pygame.display.set_caption(f"Fly-in - {self.title}".strip(" -"))
         clock = pygame.time.Clock()
         try:
             running = True
@@ -465,6 +592,7 @@ class Visualizer:
                 dt = clock.tick(60) / 1000.0
                 running = self._handle_events()
                 self._update(dt)
+                screen = pygame.display.get_surface()
                 self._draw(screen)
                 pygame.display.flip()
         finally:
