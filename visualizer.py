@@ -49,6 +49,11 @@ class Visualizer:
     BLOCKED: Color = (36, 24, 34)
     RESTRICTED: Color = (245, 130, 32)
     PRIORITY: Color = (192, 132, 252)
+    COLOR_ALIASES: dict[str, str] = {
+        "dark_red": "darkred",
+        "dark_green": "darkgreen",
+        "dark_blue": "darkblue",
+    }
 
     def __init__(
         self,
@@ -208,7 +213,7 @@ class Visualizer:
         if name is None:
             return self.DEFAULT_ZONE
         try:
-            c = pygame.Color(name)
+            c = pygame.Color(self.COLOR_ALIASES.get(name, name))
         except ValueError:
             return self.DEFAULT_ZONE
         return (c.r, c.g, c.b)
