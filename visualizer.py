@@ -316,7 +316,11 @@ class Visualizer:
         """Draw a subtle tactical background grid."""
         for x in range(0, self.width, step):
             pygame.draw.line(
-                screen, self.GRID, (x, self.TOP), (x, self.height - self.BOTTOM), 1
+                screen,
+                self.GRID,
+                (x, self.TOP),
+                (x, self.height - self.BOTTOM),
+                1
             )
         for y in range(self.TOP, self.height - self.BOTTOM, step):
             pygame.draw.line(screen, self.GRID, (0, y), (self.width, y), 1)
@@ -338,7 +342,11 @@ class Visualizer:
             if conn.max_link_capacity > 1:
                 mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
                 self._text(
-                    screen, f"x{conn.max_link_capacity}", mid, self._font_s, self.CYAN_LIGHT
+                    screen,
+                    f"x{conn.max_link_capacity}",
+                    mid,
+                    self._font_s,
+                    self.CYAN_LIGHT
                 )
 
     def _draw_zone(
@@ -403,7 +411,13 @@ class Visualizer:
             n = occ.get(hub.name, 0)
             cap = hub.metadata.max_drones
             color = self.ORANGE_LIGHT if n >= cap else self.MUTED
-            self._text(screen, f"{n}/{cap}", (x, y - r - 12), self._font_s, color)
+            self._text(
+                screen,
+                f"{n}/{cap}",
+                (x, y - r - 12),
+                self._font_s,
+                color
+            )
 
     def _draw_drones(self, screen: pygame.Surface) -> None:
         """Draw the drones (numbered, one color each) with subtle neon halo."""
@@ -422,7 +436,13 @@ class Visualizer:
         """Draw turn, delivered, title, back button, progress, controls."""
         top_bar = pygame.Rect(16, 10, self.width - 32, self.TOP - 22)
         pygame.draw.rect(screen, self.PANEL_BG, top_bar, border_radius=6)
-        pygame.draw.rect(screen, self.PANEL_BORDER, top_bar, width=1, border_radius=6)
+        pygame.draw.rect(
+            screen,
+            self.PANEL_BORDER,
+            top_bar,
+            width=1,
+            border_radius=6
+        )
 
         done = self._delivered()
         t = min(self.turn, self.total)
@@ -463,17 +483,17 @@ class Visualizer:
 
         if self.turn >= self.total:
             state = "DONE"
-            state_color = self.CYAN
+            state_col = self.CYAN
         else:
             state = "PLAYING" if self.playing else "PAUSED"
-            state_color = self.CYAN_LIGHT if self.playing else self.ORANGE_LIGHT
+            state_col = self.CYAN_LIGHT if self.playing else self.ORANGE_LIGHT
 
         self._text(
             screen,
             f"{state}   speed x{self.speed:.2f}",
             (self.width / 2, 72),
             self._font_m,
-            state_color,
+            state_col,
         )
 
         self._back_button.update(pygame.mouse.get_pos())
@@ -486,7 +506,10 @@ class Visualizer:
         pygame.draw.rect(screen, self.CYAN, fill, border_radius=3)
 
         bottom_bar = pygame.Rect(
-            16, self.height - self.BOTTOM + 8, self.width - 32, self.BOTTOM - 18
+            16,
+            self.height - self.BOTTOM + 8,
+            self.width - 32,
+            self.BOTTOM - 18
         )
         pygame.draw.rect(screen, self.PANEL_BG, bottom_bar, border_radius=6)
         pygame.draw.rect(
@@ -495,7 +518,8 @@ class Visualizer:
 
         controls = Utils.fit(
             self._font_s,
-            "SPACE play/pause   LEFT/RIGHT step   UP/DOWN speed   R restart   ESC back",
+            "SPACE play/pause   LEFT/RIGHT step   UP/DOWN speed   "
+            "R restart   ESC back",
             bottom_bar.width - 24,
         )
         self._text(
@@ -513,7 +537,10 @@ class Visualizer:
             x, y = self._pos[hub.name]
             if math.hypot(mx - x, my - y) > self._radius * 1.3:
                 continue
-            cap = "unlimited" if hub.role != "hub" else str(hub.metadata.max_drones)
+            if hub.role != "hub":
+                cap = "unlimited"
+            else:
+                cap = str(hub.metadata.max_drones)
             lines = [hub.name, f"{hub.metadata.zone}  |  max {cap}"]
             surfs = [self._font_m.render(s, True, self.TEXT) for s in lines]
             w = max(s.get_width() for s in surfs) + 20
@@ -521,7 +548,13 @@ class Visualizer:
             box = pygame.Rect(mx + 14, my + 14, w, h)
             box.clamp_ip(screen.get_rect())
             pygame.draw.rect(screen, self.PANEL_BG, box, border_radius=6)
-            pygame.draw.rect(screen, self.PANEL_BORDER, box, 1, border_radius=6)
+            pygame.draw.rect(
+                screen,
+                self.PANEL_BORDER,
+                box,
+                1,
+                border_radius=6
+            )
             yy = box.y + 8
             for s in surfs:
                 screen.blit(s, (box.x + 10, yy))

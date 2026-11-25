@@ -31,7 +31,12 @@ class Utils:
     }
 
     @classmethod
-    def print_in_color(cls, graph: Graph, planner: Planner, paths: list[list[str]]) -> None:
+    def print_in_color(
+        cls,
+        graph: Graph,
+        planner: Planner,
+        paths: list[list[str]]
+    ) -> None:
         """Print planned paths with ANSI colors for colored graph hubs.
 
         Args:

@@ -44,11 +44,14 @@ def main() -> None:
             )
             sys.exit(1)
         try:
-            from menu import run_app
+            from menu import App
         except ImportError:
-            print("pygame is not installed: run 'make install'", file=sys.stderr)
+            print(
+                "pygame is not installed: run 'make install'",
+                file=sys.stderr,
+            )
             sys.exit(1)
-        run_app(folder, terminal_output=args.terminal)
+        App(folder, terminal_output=args.terminal).run()
         return
     try:
         graph, planner, paths = SimulationRunner().run(args.map_file)

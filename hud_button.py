@@ -2,6 +2,7 @@
 
 import pygame
 
+
 class HudButton:
     """Interactive button with the futuristic HUD style."""
 
@@ -64,20 +65,35 @@ class HudButton:
                 draw_rect.inflate(offset * 2, offset * 2), self.chamfer + 2
             )
             pygame.draw.polygon(
-                btn_layer, (*self.accent_color, glow_alpha // 2), outer_pts, width=3
+                btn_layer, (
+                    *self.accent_color,
+                    glow_alpha // 2),
+                outer_pts,
+                width=3
             )
 
         bg_alpha = 155 if self.is_hovered else 100
         r, g, b = self.accent_color
-        pygame.draw.polygon(btn_layer, (r // 4, g // 4, b // 4, bg_alpha), points)
-
-        border_color = self.highlight_color if self.is_hovered else self.accent_color
+        pygame.draw.polygon(
+            btn_layer,
+            (r // 4, g // 4, b // 4, bg_alpha),
+            points
+        )
+        if self.is_hovered:
+            border_color = self.highlight_color
+        else:
+            border_color = self.accent_color
         pygame.draw.polygon(btn_layer, (*border_color, 240), points, width=3)
 
         inner_pts = self.get_chamfered_points(
             draw_rect.inflate(-10, -10), chamfer=max(6, self.chamfer - 4)
         )
-        pygame.draw.polygon(btn_layer, (*self.accent_color, 130), inner_pts, width=1)
+        pygame.draw.polygon(
+            btn_layer,
+            (*self.accent_color, 130),
+            inner_pts,
+            width=1
+        )
         surface.blit(btn_layer, (0, 0))
 
         icon_offset = 0
@@ -94,7 +110,11 @@ class HudButton:
                 pygame.draw.polygon(surface, self.COLOR_WHITE, tri)
             elif self.icon_type == "power":
                 pygame.draw.circle(
-                    surface, self.COLOR_WHITE, (icon_x, icon_y + 1), 10, width=2
+                    surface,
+                    self.COLOR_WHITE,
+                    (icon_x, icon_y + 1),
+                    10,
+                    width=2
                 )
                 pygame.draw.line(
                     surface,
@@ -109,7 +129,13 @@ class HudButton:
                     (icon_x - 6, icon_y),
                     (icon_x + 6, icon_y + 8),
                 ]
-                pygame.draw.lines(surface, self.COLOR_WHITE, False, arr, width=3)
+                pygame.draw.lines(
+                    surface,
+                    self.COLOR_WHITE,
+                    False,
+                    arr,
+                    width=3
+                )
 
         text_surf = self.font.render(self.label, True, self.COLOR_WHITE)
         text_rect = text_surf.get_rect(
