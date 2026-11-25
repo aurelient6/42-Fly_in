@@ -70,7 +70,6 @@ class TimePathFinder:
                 if res.zone_free(v, t + 1) and res.link_free(place, v, t + 1):
                     result.append((v, t + 1))
             else:
-                # Restricted: on the link at t+1, forced arrival at t+2.
                 if res.link_free(place, v, t + 1) and res.zone_free(v, t + 2):
                     result.append((f"{place}-{v}", t + 1))
         if res.zone_free(place, t + 1):

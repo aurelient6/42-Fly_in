@@ -365,8 +365,6 @@ class MapMenu:
         )
         self.columns = self._build_columns()
 
-    # ---------------------------------------------------------- layout
-
     def _build_columns(self) -> list[ColumnView]:
         """Create one column (with its cards) per sector."""
         t = MenuTheme
@@ -426,8 +424,6 @@ class MapMenu:
             int((my - self._offset[1]) / self._scale),
         )
 
-    # ---------------------------------------------------------- logic
-
     def _handle_events(
         self, mouse_pos: tuple[int, int]
     ) -> tuple[bool, MapMission | None]:
@@ -471,8 +467,6 @@ class MapMenu:
             else pygame.SYSTEM_CURSOR_ARROW
         )
         self.scan_y = (self.scan_y + 1.8) % MenuTheme.HEIGHT
-
-    # ---------------------------------------------------------- drawing
 
     def _draw_background(
         self, screen: pygame.Surface, background: pygame.Surface | None

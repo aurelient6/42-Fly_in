@@ -31,11 +31,11 @@ clean:
 	rm -rf .mypy_cache .pytest_cache
 
 lint:
-	$(VENV)/bin/flake8 .
+	$(VENV)/bin/flake8 --extend-exclude=.venv
 	$(VENV)/bin/mypy . --warn-return-any --warn-unused-ignores \
 		--ignore-missing-imports --disallow-untyped-defs \
-		--check-untyped-defs
+		--check-untyped-defs --exclude '\.venv'
 
 lint-strict:
-	$(VENV)/bin/flake8 .
-	$(VENV)/bin/mypy . --strict
+	$(VENV)/bin/flake8 --extend-exclude=.venv
+	$(VENV)/bin/mypy . --strict --exclude '\.venv'

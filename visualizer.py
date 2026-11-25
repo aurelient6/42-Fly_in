@@ -176,7 +176,7 @@ class Visualizer:
         self._pos = {}
         for h in self._hubs:
             px = left + (h.x - min_x) * scale
-            py = top + (max_y - h.y) * scale  # y axis points up
+            py = top + (max_y - h.y) * scale
             self._pos[h.name] = (px, py)
         self._radius = int(max(10, min(36, scale * 0.3)))
         self._drone_r = max(6, int(self._radius * 0.45))
