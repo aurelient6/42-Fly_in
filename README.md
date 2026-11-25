@@ -34,7 +34,7 @@ Construction de map:
 
 
 Visualisation:
-1. Options:
+1. Options: (gérées dans visu, pygame.K_r pour la touche r, pygame.K_RIGHT pour la fleche droite et liées à un event)
 - space: play/pause
 - left/right: step back/up
 - up/down: slow down/sleep up
