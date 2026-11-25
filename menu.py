@@ -8,7 +8,7 @@ import pygame
 from error import DisplayError, FileError, ParsingError, UnsolvableMapError
 from hud_button import HudButton
 from runner import SimulationRunner
-from visualizer import Visualizer  # Adapte le nom de module si nécessaire
+from visualizer import Visualizer
 
 
 # --- CONFIGURATION ---
@@ -41,7 +41,7 @@ ORDER: dict[str, int] = {"easy": 0, "medium": 1, "hard": 2}
 
 @dataclass(frozen=True)
 class MapMission:
-    """Représente une carte jouable dans un secteur."""
+    """Represent a playable map in a sector."""
 
     world: str
     code: str
@@ -52,7 +52,7 @@ class MapMission:
 
 @dataclass(frozen=True)
 class WorldSector:
-    """Représente un monde / niveau de difficulté contenant des maps."""
+    """Represent a world or difficulty level containing maps."""
 
     name: str
     tag: str
@@ -63,7 +63,7 @@ class WorldSector:
 
 @dataclass
 class ColumnView:
-    """A sector column with its cards and its scroll state."""
+    """Represent a sector column containing cards and scroll state."""
 
     sector: WorldSector
     rect: pygame.Rect
@@ -79,7 +79,16 @@ def load_font(
     bold: bool = False,
     candidates: list[str] | None = None,
 ) -> pygame.font.Font:
-    """Charge une police disponible sur le système, sinon la police par défaut."""
+    """Load an available system font or the default Pygame font.
+
+    Args:
+        size: Font size in pixels.
+        bold: Whether to load a bold font.
+        candidates: Font names to try, in priority order.
+
+    Returns:
+        The matched Pygame font or a system font fallback.
+    """
     preferred_fonts = candidates or [
         "bahnschrift",
         "agencyfb",
@@ -97,7 +106,15 @@ def load_font(
 
 
 def load_background(width: int, height: int) -> pygame.Surface | None:
-    """Charge et redimensionne l'image de fond si présente."""
+    """Load and resize the background image when available.
+
+    Args:
+        width: Requested background width.
+        height: Requested background height.
+
+    Returns:
+        The resized image surface, or ``None`` when no image is present.
+    """
     if BG_IMAGE_PATH.exists():
         raw_bg = pygame.image.load(str(BG_IMAGE_PATH)).convert()
         return pygame.transform.smoothscale(raw_bg, (width, height))
@@ -113,7 +130,20 @@ def draw_glow_text(
     center: tuple[int, int],
     glow_radius: int = 4,
 ) -> pygame.Rect:
-    """Dessine un texte avec un halo lumineux (effet néon)."""
+    """Draw text with a glowing neon halo.
+
+    Args:
+        surface: Surface on which to render the text.
+        text: Text to draw.
+        font: Pygame font used for rendering.
+        main_color: Main text color.
+        glow_color: Halo color.
+        center: Center position of the text.
+        glow_radius: Maximum distance between the text and halo.
+
+    Returns:
+        The rectangle enclosing the main text.
+    """
     text_surf = font.render(text, True, main_color)
     glow_surf = font.render(text, True, glow_color)
     rect = text_surf.get_rect(center=center)
@@ -137,7 +167,15 @@ def draw_target_brackets(
     arm: int = 12,
     thickness: int = 2,
 ) -> None:
-    """Dessine des coins de visée autour d'un rectangle sélectionné/survolé."""
+    """Draw targeting brackets around a selected or hovered rectangle.
+
+    Args:
+        surface: Surface on which to draw.
+        rect: Rectangle to frame.
+        color: Bracket color.
+        arm: Length of each bracket arm.
+        thickness: Line thickness.
+    """
     x, y, w, h = rect.x, rect.y, rect.width, rect.height
     # Haut-gauche
     pygame.draw.line(surface, color, (x, y), (x + arm, y), thickness)
@@ -154,7 +192,7 @@ def draw_target_brackets(
 
 
 class MissionCard:
-    """Carte de sélection d'une map dans un secteur."""
+    """Represent a selectable map card in a sector."""
 
     def __init__(
         self,
@@ -166,6 +204,7 @@ class MissionCard:
         title_font: pygame.font.Font,
         meta_font: pygame.font.Font,
     ) -> None:
+        """Initialize the card and store its rendering resources."""
         self.rect = rect
         self.mission = mission
         self.accent = accent
@@ -177,9 +216,11 @@ class MissionCard:
         self.exists = mission.path.exists()
 
     def update(self, mouse_pos: tuple[int, int]) -> None:
+        """Update the hover state from the mouse position."""
         self.is_hovered = self.rect.collidepoint(mouse_pos)
 
     def is_clicked(self, event: pygame.event.Event) -> bool:
+        """Return whether this card received a left mouse click."""
         return (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 1
@@ -187,6 +228,7 @@ class MissionCard:
         )
 
     def draw(self, surface: pygame.Surface) -> None:
+        """Draw the card and its mission details on a Pygame surface."""
         draw_rect = self.rect.inflate(6, 4) if self.is_hovered else self.rect
         points = HudButton.get_chamfered_points(draw_rect, chamfer=12)
 
@@ -242,7 +284,18 @@ def run_sector_select(
     sectors: list[WorldSector],
     notice: str = "",
 ) -> MapMission | None:
-    """Show the sectors and their maps (scrollable). Return the choice."""
+    """Display the sectors and scrollable maps, then return the selection.
+
+    Args:
+        screen: Main Pygame rendering surface.
+        clock: Pygame clock used to limit the frame rate.
+        background: Optional background surface.
+        sectors: Sectors to display in the menu.
+        notice: Optional error or status message.
+
+    Returns:
+        The selected mission, or ``None`` when the user exits.
+    """
     header_font = load_font(
         42, bold=True, candidates=["impact", "bahnschrift", "arialblack"]
     )
@@ -495,7 +548,15 @@ def run_sector_select(
 
 
 def _missions(world: str, files: list[Path]) -> list[MapMission]:
-    """Construit la liste des missions d'une catégorie."""
+    """Build the mission list for a category.
+
+    Args:
+        world: World or difficulty name.
+        files: Map files belonging to the category.
+
+    Returns:
+        Missions generated in sorted file order.
+    """
     return [
         MapMission(
             world=world,
@@ -508,7 +569,16 @@ def _missions(world: str, files: list[Path]) -> list[MapMission]:
 
 
 def build_sectors(folder: Path) -> list[WorldSector]:
-    """Scanne un dossier : un secteur par sous-dossier, fichiers .txt isolés dans OTHERS."""
+    """Scan a folder and create one sector per subfolder.
+
+    ``.txt`` files placed directly in the folder are grouped under ``OTHERS``.
+
+    Args:
+        folder: Root directory containing map folders and files.
+
+    Returns:
+        The constructed sectors, or an empty list for an invalid directory.
+    """
     if not folder.exists() or not folder.is_dir():
         return []
 
@@ -542,7 +612,12 @@ def build_sectors(folder: Path) -> list[WorldSector]:
 
 
 def run_app(folder: Path, terminal_output: bool = False) -> None:
-    """Affiche le menu de sélection, lance la simulation choisie, puis revient au menu."""
+    """Display the menu, run selected simulations, and return to the menu.
+
+    Args:
+        folder: Root directory containing available maps.
+        terminal_output: Whether to print each simulation result to the terminal.
+    """
     sectors = build_sectors(folder)
     if not sectors:
         print(f"Error: no .txt map found in {folder}", file=sys.stderr)
@@ -591,6 +666,7 @@ def run_app(folder: Path, terminal_output: bool = False) -> None:
 
 
 def main() -> None:
+    """Parse command-line arguments and run the application."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "maps_dir",

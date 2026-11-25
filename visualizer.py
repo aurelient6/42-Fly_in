@@ -284,6 +284,34 @@ class Visualizer:
             rect.topleft = (int(pos[0]), int(pos[1]))
         screen.blit(surf, rect)
 
+    def _glow_text(
+        self,
+        screen: pygame.Surface,
+        text: str,
+        pos: Point,
+        font: pygame.font.Font,
+        color: Color,
+        glow_color: Color,
+        center: bool = True,
+    ) -> None:
+        """Draw text with the menu header's neon glow."""
+        text_surf = font.render(text, True, color)
+        glow_surf = font.render(text, True, glow_color)
+        rect = text_surf.get_rect()
+        if center:
+            rect.center = (int(pos[0]), int(pos[1]))
+        else:
+            rect.topleft = (int(pos[0]), int(pos[1]))
+
+        for dx in range(-3, 4, 2):
+            for dy in range(-3, 4, 2):
+                if dx == 0 and dy == 0:
+                    continue
+                glow = glow_surf.copy()
+                glow.set_alpha(35)
+                screen.blit(glow, rect.move(dx, dy))
+        screen.blit(text_surf, rect)
+
     def _draw_grid(self, screen: pygame.Surface, step: int = 40) -> None:
         """Draw a subtle tactical background grid."""
         for x in range(0, self.width, step):
@@ -402,18 +430,19 @@ class Visualizer:
 
         turn_label = f"TURN {t} / {self.total}"
         delivered_label = f"DELIVERED {done} / {n}"
-        self._text(
+        self._glow_text(
             screen,
             turn_label,
-            (self.width - 28 - self._header_font.size(turn_label)[0], 16),
+            (self.width - 28 - self._header_font.size(turn_label)[0], 22),
             self._header_font,
             self.CYAN_LIGHT,
+            self.CYAN,
             center=False,
         )
         self._text(
             screen,
             delivered_label,
-            (self.width - 28 - self._font_m.size(delivered_label)[0], 70),
+            (self.width - 28 - self._font_m.size(delivered_label)[0], 64),
             self._font_m,
             self.MUTED,
             center=False,
@@ -423,12 +452,13 @@ class Visualizer:
             title = Utils.fit(
                 self._header_font, self.title, max(120, self.width - 680)
             )
-            self._text(
+            self._glow_text(
                 screen,
                 title,
-                (self.width / 2, 32),
+                (self.width / 2, 38),
                 self._header_font,
-                self.PRIORITY,
+                self.CYAN_LIGHT,
+                self.CYAN,
             )
 
         if self.turn >= self.total:
@@ -441,7 +471,7 @@ class Visualizer:
         self._text(
             screen,
             f"{state}   speed x{self.speed:.2f}",
-            (self.width / 2, 78),
+            (self.width / 2, 72),
             self._font_m,
             state_color,
         )

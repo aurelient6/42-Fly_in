@@ -4,6 +4,8 @@ import pygame
 
 
 class Utils:
+    """Provide shared terminal and Pygame text helpers."""
+
     COLORS: dict[str, str] = {
         "green": "\033[92m",
         "blue": "\033[94m",
@@ -30,6 +32,13 @@ class Utils:
 
     @classmethod
     def print_in_color(cls, graph: Graph, planner: Planner, paths: list[list[str]]) -> None:
+        """Print planned paths with ANSI colors for colored graph hubs.
+
+        Args:
+            graph: Graph containing hub names and metadata colors.
+            planner: Planner used to convert paths into printable lines.
+            paths: Planned path for each drone.
+        """
         hubs_colors = {
             hub.name: hub.metadata.color.lower()
             for hub in graph.hubs()
