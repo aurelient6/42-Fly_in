@@ -570,8 +570,11 @@ class Visualizer:
                 self.playing = False
                 break
 
-    def run(self) -> None:
+    def run(self, quit_on_exit: bool = True) -> None:
         """Open the window and run the main loop until the user quits.
+
+        Args:
+            quit_on_exit: Whether to shut down Pygame when the loop exits.
 
         Raises:
             DisplayError: If the window cannot be opened.
@@ -580,11 +583,17 @@ class Visualizer:
             pygame.init()
             icone = pygame.image.load("icone.jpg")
             pygame.display.set_icon(icone)
-            screen = pygame.display.set_mode(
-                (self.width, self.height), pygame.RESIZABLE
-            )
+            screen = pygame.display.get_surface()
+            if screen is None:
+                screen = pygame.display.set_mode(
+                    (self.width, self.height), pygame.RESIZABLE
+                )
+            else:
+                self.width, self.height = screen.get_size()
+                self._compute_layout()
         except pygame.error as e:
-            pygame.quit()
+            if quit_on_exit:
+                pygame.quit()
             raise DisplayError(f"Cannot open window: {e}") from e
         pygame.display.set_caption(f"Fly-in - {self.title}".strip(" -"))
         clock = pygame.time.Clock()
@@ -598,4 +607,5 @@ class Visualizer:
                 self._draw(screen)
                 pygame.display.flip()
         finally:
-            pygame.quit()
+            if quit_on_exit:
+                pygame.quit()

@@ -18,7 +18,6 @@ class Utils:
         "orange": "\033[38;5;208m",
         "gold": "\033[38;5;220m",
         "maroon": "\033[38;5;52m",
-        "darkred": "\033[31m",
         "violet": "\033[38;5;177m",
         "crimson": "\033[38;5;160m",
         "dark_red": "\033[31m",

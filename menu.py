@@ -551,19 +551,16 @@ def run_app(folder: Path, terminal_output: bool = False) -> None:
     runner = SimulationRunner()
     notice = ""
 
+    pygame.init()
+    icone = pygame.image.load("icone.jpg")
+    pygame.display.set_icon(icone)
+    pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE)
+    screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+    pygame.display.set_caption("FLY IN")
+    clock = pygame.time.Clock()
+    background = load_background(WINDOW_WIDTH, WINDOW_HEIGHT)
+
     while True:
-        pygame.init()
-        icone = pygame.image.load("icone.jpg")
-        pygame.display.set_icon(icone)
-
-        pygame.display.set_mode(
-            (WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE
-        )
-        screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
-        pygame.display.set_caption("FLY IN")
-        clock = pygame.time.Clock()
-        background = load_background(WINDOW_WIDTH, WINDOW_HEIGHT)
-
         mission = run_sector_select(screen, clock, background, sectors, notice)
         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
         if mission is None:
@@ -580,14 +577,13 @@ def run_app(folder: Path, terminal_output: bool = False) -> None:
         if terminal_output:
             Utils.print_in_color(graph, planner, paths)
 
-        pygame.quit()
         try:
             Visualizer(
                 graph,
                 paths,
                 title=f"{mission.world} - {mission.title}",
                 back_label="MENU",
-            ).run()
+            ).run(quit_on_exit=False)
         except DisplayError as e:
             print(f"Warning: {e}", file=sys.stderr)
 

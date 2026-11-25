@@ -30,7 +30,12 @@ Affichage en terminal:
 - conditionné à l'aide du flag `--terminal`.
 
 Construction de map:
-- si une couleur inconnue est fournie, elle est simplement ignorée pour l'affichage. Les couleurs gérées sont: green, blue, red, yellow, black, magenta, cyan, white
+- si une couleur inconnue est fournie, elle est simplement ignorée pour l'affichage et prendra la couleur par défaut. Les couleurs gérées sont: green, blue, red, yellow, black, magenta, cyan, white, purple, brown, orange, gold, maroon, violet, crimson, dark_red, dark_green, dark_blue, pink, gray
+
+
+Visualisation:
+- 
+
 
 Steps:
 1. parsing, objet Map
