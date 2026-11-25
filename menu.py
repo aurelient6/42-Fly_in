@@ -553,6 +553,9 @@ def run_app(folder: Path, terminal_output: bool = False) -> None:
 
     while True:
         pygame.init()
+        icone = pygame.image.load("icone.jpg")
+        pygame.display.set_icon(icone)
+
         pygame.display.set_mode(
             (WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE
         )

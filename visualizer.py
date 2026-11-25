@@ -578,6 +578,8 @@ class Visualizer:
         """
         try:
             pygame.init()
+            icone = pygame.image.load("icone.jpg")
+            pygame.display.set_icon(icone)
             screen = pygame.display.set_mode(
                 (self.width, self.height), pygame.RESIZABLE
             )
