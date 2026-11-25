@@ -34,7 +34,14 @@ Construction de map:
 
 
 Visualisation:
-- 
+1. Options:
+- space: play/pause
+- left/right: step back/up
+- up/down: slow down/sleep up
+- r: restart
+- ESC: back/quit
+2. Notes
+- Les zones spéciales ont leur contour coloré: restricted-orange, priority-rose, blocked-cross
 
 
 Steps:
