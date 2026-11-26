@@ -26,7 +26,7 @@ def main() -> None:
     parser.add_argument(
         "map_file",
         nargs="?",
-        help="Carte à exécuter (sans argument, ouvre le menu)",
+        help="Map to execute",
     )
     args = parser.parse_args()
     if args.map_file is None:
