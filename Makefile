@@ -4,9 +4,8 @@ VENV    := .venv
 PIP     := $(VENV)/bin/pip
 PY      := $(VENV)/bin/python
 
-# Pass script arguments through ARGS, e.g.:
-# make run ARGS="maps/easy/01_linear_path.txt --terminal"
-# make run ARGS="--terminal"
+# Pass a map file through ARGS, e.g.:
+# make run ARGS="maps/easy/01_linear_path.txt"
 ifneq (,$(filter run debug,$(firstword $(MAKECMDGOALS))))
   ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
   .PHONY: $(ARGS)

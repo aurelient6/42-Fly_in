@@ -1,6 +1,5 @@
 """Pygame menu: choose a map, run it, come back to the menu."""
 
-import argparse
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -624,10 +623,9 @@ class App:
 
     DEFAULT_MAPS_DIR = Path("maps")
 
-    def __init__(self, folder: Path, terminal_output: bool = False) -> None:
-        """Store the maps folder and the output option."""
+    def __init__(self, folder: Path) -> None:
+        """Store the folder containing the maps."""
         self.folder = folder
-        self.terminal_output = terminal_output
         self.runner = SimulationRunner()
 
     @staticmethod
@@ -660,14 +658,12 @@ class App:
             if mission is None:
                 break
             try:
-                graph, planner, paths = self.runner.run(str(mission.path))
+                graph, _, paths = self.runner.run(str(mission.path))
             except (ParsingError, FileError, UnsolvableMapError) as e:
                 notice = f"ERROR: {e}"
                 print(notice, file=sys.stderr)
                 continue
             notice = ""
-            if self.terminal_output:
-                Utils.print_in_color(graph, planner, paths)
             try:
                 Visualizer(
                     graph, paths,
@@ -680,18 +676,8 @@ class App:
 
 
 def main() -> None:
-    """Parse the command line and run the application."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "maps_dir", nargs="?", type=Path, default=App.DEFAULT_MAPS_DIR,
-        help="Folder containing the maps",
-    )
-    parser.add_argument(
-        "--terminal", action="store_true",
-        help="Print each simulation result in the terminal",
-    )
-    args = parser.parse_args()
-    App(args.maps_dir, terminal_output=args.terminal).run()
+    """Run the menu using the default maps folder."""
+    App(App.DEFAULT_MAPS_DIR).run()
 
 
 if __name__ == "__main__":

@@ -5,7 +5,6 @@ from pathlib import Path
 from error import DisplayError, FileError, ParsingError, UnsolvableMapError
 from graph import Graph
 from runner import SimulationRunner
-from utils import Utils
 
 
 def show(graph: Graph, paths: list[list[str]], title: str = "") -> None:
@@ -29,11 +28,6 @@ def main() -> None:
         nargs="?",
         help="Carte à exécuter (sans argument, ouvre le menu)",
     )
-    parser.add_argument(
-        "--terminal",
-        action="store_true",
-        help="Affiche le résultat de la simulation dans le terminal",
-    )
     args = parser.parse_args()
     if args.map_file is None:
         folder = Path(__file__).parent / "maps"
@@ -51,15 +45,13 @@ def main() -> None:
                 file=sys.stderr,
             )
             sys.exit(1)
-        App(folder, terminal_output=args.terminal).run()
+        App(folder).run()
         return
     try:
-        graph, planner, paths = SimulationRunner().run(args.map_file)
+        graph, _, paths = SimulationRunner().run(args.map_file)
     except (ParsingError, FileError, UnsolvableMapError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
-    if args.terminal:
-        Utils.print_in_color(graph, planner, paths)
 
     title = Path(args.map_file).stem.upper().replace("_", " ")
     show(graph, paths, title=title)
