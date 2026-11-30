@@ -15,6 +15,12 @@ class Reservations:
         self.graph = graph
         self._zones: dict[tuple[str, int], int] = {}
         self._links: dict[tuple[str, str, int], int] = {}
+        self._last_reserved_turn = 0
+
+    @property
+    def last_reserved_turn(self) -> int:
+        """Return the latest turn occupied by any planned drone."""
+        return self._last_reserved_turn
 
     def zone_free(self, zone: str, t: int) -> bool:
         """Return True if one more drone fits in the zone at turn t."""
@@ -35,6 +41,10 @@ class Reservations:
 
     def reserve(self, path: list[str]) -> None:
         """Register the whole path of one drone (one place per turn)."""
+        self._last_reserved_turn = max(
+            self._last_reserved_turn,
+            len(path) - 1
+        )
         for t, place in enumerate(path):
             if Places.is_link(place):
                 a, b = Places.split_link(place)

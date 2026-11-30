@@ -15,9 +15,13 @@ class Planner:
         """Return one path (one place per turn) for each drone."""
         res = Reservations(self.graph)
         finder = TimePathFinder(self.graph)
-        max_turn = self.graph.nb_drones * self.graph.zone_count() + 10
         paths: list[list[str]] = []
         for _ in range(self.graph.nb_drones):
+            max_turn = (
+                res.last_reserved_turn
+                + 1
+                + 2 * (self.graph.zone_count() - 1)
+            )
             path = finder.find(res, max_turn)
             res.reserve(path)
             paths.append(path)

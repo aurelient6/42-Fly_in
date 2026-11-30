@@ -90,7 +90,21 @@ class Parser:
                     f"missing value for metadata '{key}'"
                 )
             if (
-                key in ("max_drones", "zone")
+                key == "zone"
+                and value not in (
+                    "normal",
+                    "blocked",
+                    "restricted",
+                    "priority"
+                )
+            ):
+                raise ParsingError(
+                    self.nb_line,
+                    f"invalid zone '{value}', allowed: "
+                    "normal, blocked, restricted, priority"
+                )
+            if (
+                key == "max_drones"
                 and role in ("start_hub", "end_hub")
             ):
                 continue

@@ -658,12 +658,14 @@ class App:
             if mission is None:
                 break
             try:
-                graph, _, paths = self.runner.run(str(mission.path))
+                graph, planner, paths = self.runner.run(str(mission.path))
             except (ParsingError, FileError, UnsolvableMapError) as e:
                 notice = f"ERROR: {e}"
                 print(notice, file=sys.stderr)
                 continue
             notice = ""
+            for line in planner.to_lines(paths):
+                print(line)
             try:
                 Visualizer(
                     graph, paths,

@@ -48,10 +48,13 @@ def main() -> None:
         App(folder).run()
         return
     try:
-        graph, _, paths = SimulationRunner().run(args.map_file)
+        graph, planner, paths = SimulationRunner().run(args.map_file)
     except (ParsingError, FileError, UnsolvableMapError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
+
+    for line in planner.to_lines(paths):
+        print(line)
 
     title = Path(args.map_file).stem.upper().replace("_", " ")
     show(graph, paths, title=title)
