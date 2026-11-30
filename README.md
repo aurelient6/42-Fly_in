@@ -69,7 +69,7 @@ make lint-strict
 Map files are UTF-8 text files. The first non-empty, non-comment line sets the number of drones. Define the start, end and other hubs before their connections. Lines can include comments beginning with `#`.
 
 Hub declarations have the form `hub_type: name x y [metadata]`. Supported hub metadata keys are `zone`, `color` and `max_drones`.
-Hub capacity defaults to one drone at a time, as does connection capacity. Start and end hubs use the total number of drones as their capacity; their `zone` and `max_drones` metadata are ignored.
+Hub capacity defaults to one drone at a time, as does connection capacity. Start and end hubs have unlimited capacity and must not define `zone` or `max_drones` metadata. The planner uses the total number of drones as an effective upper bound for their capacity, since no more drones can exist.
 
 Connections have the form `connection: hub1-hub2 [max_link_capacity=n]`.
 

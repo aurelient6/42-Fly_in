@@ -79,6 +79,15 @@ class Parser:
                     f"unknown metadata key '{key}', "
                     f"allowed: zone, color, max_drones"
                 )
+            if (
+                key in ("zone", "max_drones")
+                and role in ("start_hub", "end_hub")
+            ):
+                raise ParsingError(
+                    self.nb_line,
+                    "start_hub and end_hub must not define "
+                    "a zone type or max_drones"
+                )
             if key in params:
                 raise ParsingError(
                     self.nb_line,
@@ -103,11 +112,6 @@ class Parser:
                     f"invalid zone '{value}', allowed: "
                     "normal, blocked, restricted, priority"
                 )
-            if (
-                key == "max_drones"
-                and role in ("start_hub", "end_hub")
-            ):
-                continue
             if key == "max_drones":
                 try:
                     params[key] = int(value)
