@@ -93,7 +93,7 @@ connection: waypoint-goal
 
 The command-line runner prints the plan as one line per turn, then opens the graphical simulation. The visualizer shows the current turn and the number of drones delivered, then animates each drone along its planned route.
 A path records a drone's place at each turn, including the link it is crossing.
-![visualization output example](output.png)
+![visualization output example](images/output.png)
 ## Algorithmic
 
 The application processes a map in four stages:

@@ -23,8 +23,8 @@ class MenuTheme:
     FPS = 60
     CARD_H = 88
     CARD_GAP = 14
-    BG_IMAGE = Path(__file__).parent / "background.jpg"
-    ICON_IMAGE = Path(__file__).parent / "icone.jpg"
+    BG_IMAGE = Path(__file__).parent / "images/background.jpg"
+    ICON_IMAGE = Path(__file__).parent / "images/icone.jpg"
 
     BG_FALLBACK: Color = (8, 20, 33)
     CYAN: Color = (34, 211, 238)

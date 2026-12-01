@@ -649,7 +649,7 @@ class Visualizer:
         """
         try:
             pygame.init()
-            icone = pygame.image.load("icone.jpg")
+            icone = pygame.image.load("images/icone.jpg")
             pygame.display.set_icon(icone)
             screen = pygame.display.get_surface()
             if screen is None:
