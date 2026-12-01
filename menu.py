@@ -320,6 +320,7 @@ class MapMenu:
         t = MenuTheme
         self.sectors = sectors
         self.notice = ""
+        self.notice_mission: MapMission | None = None
         self.scan_y = 0.0
         self.hovered_card: MissionCard | None = None
         self._scale = 1.0
@@ -551,7 +552,11 @@ class MapMenu:
         pygame.draw.rect(screen, t.CYAN, self.status_rect, 1,
                          border_radius=6)
         card = self.hovered_card
-        if card is not None:
+        if self.notice and (
+            card is None or card.mission == self.notice_mission
+        ):
+            text, color = self.notice, t.ERROR
+        elif card is not None:
             text = (
                 f"[{card.mission.world}] {card.mission.code} — "
                 f"{card.mission.title}  |  PATH: {card.mission.path}"
@@ -588,6 +593,7 @@ class MapMenu:
         clock: pygame.time.Clock,
         background: pygame.Surface | None,
         notice: str = "",
+        notice_mission: MapMission | None = None,
     ) -> MapMission | None:
         """Show the menu until the user picks a map or quits.
 
@@ -596,11 +602,13 @@ class MapMenu:
             clock: Clock used to limit the frame rate.
             background: Optional background image.
             notice: Error message to show in the status bar.
+            notice_mission: Map that caused the error, if any.
 
         Returns:
             The chosen mission, or None if the user quits.
         """
         self.notice = notice
+        self.notice_mission = notice_mission
         while True:
             display = pygame.display.get_surface()
             if display is None:
@@ -652,8 +660,11 @@ class App:
         )
         menu = MapMenu(sectors)
         notice = ""
+        notice_mission: MapMission | None = None
         while True:
-            mission = menu.run(screen, clock, background, notice)
+            mission = menu.run(
+                screen, clock, background, notice, notice_mission
+            )
             pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
             if mission is None:
                 break
@@ -661,9 +672,11 @@ class App:
                 graph, planner, paths = self.runner.run(str(mission.path))
             except (ParsingError, FileError, UnsolvableMapError) as e:
                 notice = f"ERROR: {e}"
+                notice_mission = mission
                 print(notice, file=sys.stderr)
                 continue
             notice = ""
+            notice_mission = None
             for line in planner.to_lines(paths):
                 print(line)
             try:

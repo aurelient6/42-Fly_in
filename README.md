@@ -41,6 +41,7 @@ make run maps/easy/01_linear_path.txt
 ```
 
 The menu creates one category for every subdirectory in `maps/`; the number of categories and maps is not fixed. `.txt` files placed directly in `maps/` are shown in an `OTHERS` category. The repository currently includes `easy`, `medium`, `hard` and `challenger` categories.
+The program don't manage others folders or others organization of this maps folder
 
 ### Additional instructions
 
