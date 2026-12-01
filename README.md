@@ -72,7 +72,7 @@ Map files are UTF-8 text files. The first non-empty, non-comment line sets the n
 Hub declarations have the form `hub_type: name x y [metadata]`. Supported hub metadata keys are `zone`, `color` and `max_drones`.
 Hub capacity defaults to one drone at a time, as does connection capacity. Start and end hubs have unlimited capacity and must not define `zone` or `max_drones` metadata. The planner uses the total number of drones as an effective upper bound for their capacity, since no more drones can exist.
 
-Connections have the form `connection: hub1-hub2 [max_link_capacity=n]`.
+Connections have the form `connection: hub1-hub2 [max_link_capacity=n]`. The max_link_capacity is optionnal, a connection with a capacity lower than a drone is refused.
 
 
 The parser requires exactly one start and one end hub. Hub names must be unique, and each connection must reference existing hubs. Self-connections and duplicate connections are rejected, including reversed duplicates such as `a-b` and `b-a`. Hub coordinates must also be unique; this is an implementation constraint and is not required by the subject.

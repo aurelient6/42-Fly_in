@@ -2,7 +2,6 @@ PYTHON  := python3
 MAIN    := fly-in.py
 VENV    := .venv
 PIP     := $(VENV)/bin/pip
-PY      := $(VENV)/bin/python
 
 ifneq (,$(filter run debug,$(firstword $(MAKECMDGOALS))))
   ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
