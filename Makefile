@@ -25,7 +25,7 @@ debug:
 
 clean:
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
-	rm -rf .mypy_cache .pytest_cache
+	rm -rf .mypy_cache .pytest_cache .venv
 
 lint:
 	$(VENV)/bin/flake8 --extend-exclude=.venv
