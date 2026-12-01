@@ -18,10 +18,10 @@ install:
 	$(PIP) install pydantic pygame flake8 mypy
 
 run:
-	@$(PY) $(MAIN) $(ARGS)
+	@$(PYTHON) $(MAIN) $(ARGS)
 
 debug:
-	$(PY) -m pdb $(MAIN) $(ARGS)
+	$(PYTHON) -m pdb $(MAIN) $(ARGS)
 
 clean:
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
