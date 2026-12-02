@@ -33,29 +33,40 @@ class Parser:
         return str(err["msg"])
 
     def _parse_nb_drones(self, clean_line: str) -> None:
+        """Parsing of the number of drones"""
         if ":" not in clean_line:
             raise ParsingError(
                 self.nb_line,
                 "missing ':' after nb_drones"
             )
         key, raw_value = clean_line.split(":", 1)
-        if key.strip() != "nb_drones":
+        if key != "nb_drones":
             raise ParsingError(
                 self.nb_line,
                 "The first line should be: nb_drones: <x>"
             )
-        if not raw_value.strip():
+        if (
+            not raw_value.startswith(" ")
+            or len(raw_value) > 1 and raw_value[1].isspace()
+        ):
+            raise ParsingError(
+                self.nb_line,
+                "The first line should be: nb_drones: <x> "
+                "(with exactly one space after ':')"
+            )
+        value = raw_value[1:]
+        if not value:
             raise ParsingError(
                 self.nb_line,
                 "missing value for nb_drones"
             )
         try:
-            self.nb_drones = int(raw_value.strip())
+            self.nb_drones = int(value)
         except ValueError as e:
             raise ParsingError(
                 self.nb_line,
                 f"nb_drones must be an integer:"
-                f" '{raw_value.strip()}'"
+                f" '{value}'"
             ) from e
         if self.nb_drones <= 0:
             raise ParsingError(
@@ -63,10 +74,31 @@ class Parser:
                 "nb_drones must be positive"
             )
 
+    def _metadata_items(self, raw: str) -> list[str]:
+        """Split metadata entries and reject empty or trailing entries."""
+        value = raw.strip()
+        if not value:
+            return []
+        if value.endswith(","):
+            raise ParsingError(
+                self.nb_line,
+                "metadata must not end with a comma"
+            )
+        items: list[str] = []
+        for part in value.split(","):
+            tokens = part.split()
+            if not tokens:
+                raise ParsingError(
+                    self.nb_line,
+                    "metadata contains an empty entry"
+                )
+            items.extend(tokens)
+        return items
+
     def _parse_metadata(self, role: str, raw: str) -> Metadata:
         allowed = ("zone", "color", "max_drones")
         params: dict[str, Any] = {}
-        for item in raw.split():
+        for item in self._metadata_items(raw):
             if item.count("=") != 1:
                 raise ParsingError(
                     self.nb_line,
@@ -227,7 +259,7 @@ class Parser:
             before, metadata = value.split("[", 1)
             metadata = metadata[:-1]
             seen_capacity = False
-            for item in metadata.split():
+            for item in self._metadata_items(metadata):
                 if item.count("=") != 1:
                     raise ParsingError(
                         self.nb_line,

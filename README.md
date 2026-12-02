@@ -68,9 +68,11 @@ make lint-strict
 ### Map file format
 
 Map files are UTF-8 text files. The first non-empty, non-comment line sets the number of drones. Define the start, end and other hubs before their connections. Lines can include comments beginning with `#`.
+The first line must use the form `nb_drones: <x>`, with exactly one space after the colon.
 
 Hub declarations have the form `hub_type: name x y [metadata]`. Supported hub metadata keys are `zone`, `color` and `max_drones`.
 Hub capacity defaults to one drone at a time, as does connection capacity. Start and end hubs have unlimited capacity and must not define `zone` or `max_drones` metadata. The planner uses the total number of drones as an effective upper bound for their capacity, since no more drones can exist.
+Metadata entries may be separated by spaces or commas, and a final comma is refused.
 
 Connections have the form `connection: hub1-hub2 [max_link_capacity=n]`. The max_link_capacity is optionnal, a connection with a capacity lower than a drone is refused.
 
@@ -103,7 +105,7 @@ The application processes a map in four stages:
 3. Breadth-first search (BFS) checks that a route from start to end exists without passing through blocked hubs.
 4. Drones are planned sequentially. For each drone, BFS searches states consisting of its current hub or link and turn, while respecting the reservations of previously planned drones.
 
-The planner accounts for hub and link capacities, waits when a move is not available, and takes two turns to enter a restricted hub. Priority hubs are considered first when neighbor choices are tied. Sequential planning does not guarantee a globally optimal schedule.
+This is BFS on a time-expanded state graph: every transition in that expanded graph costs one turn, and a restricted hub is represented by an extra transit state. The planner accounts for hub and link capacities, waits when a move is not available, and takes two turns to enter a restricted hub. Priority hubs are considered first when neighbor choices are tied. Sequential planning does not guarantee a globally optimal schedule.
 
 ## Visual Representation
 
