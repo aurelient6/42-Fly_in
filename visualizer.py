@@ -4,6 +4,7 @@ import math
 from typing import Optional
 
 import pygame
+from pygame.surface import Surface
 
 from error import DisplayError
 from graph import Graph
@@ -122,11 +123,13 @@ class Visualizer:
             matched = pygame.font.match_font(name, bold=bold)
             if matched:
                 return pygame.font.Font(matched, size)
-        return pygame.font.SysFont(None, size, bold=bold)
+        font = pygame.font.Font(None, size)
+        font.set_bold(bold)
+        return font
 
     @staticmethod
     def _draw_glow_circle(
-        surface: pygame.Surface,
+        surface: Surface,
         color: Color,
         center: tuple[int, int],
         radius: int,
@@ -134,7 +137,7 @@ class Visualizer:
         rings: int = 2,
     ) -> None:
         """Draw soft concentric halo rings around a point."""
-        layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        layer = Surface(surface.get_size(), pygame.SRCALPHA)
         for idx in range(1, rings + 1):
             r = radius + idx * 5
             a = max(8, alpha // idx)
@@ -143,7 +146,7 @@ class Visualizer:
 
     @staticmethod
     def _draw_glow_line(
-        surface: pygame.Surface,
+        surface: Surface,
         color: Color,
         start: Point,
         end: Point,
@@ -151,7 +154,7 @@ class Visualizer:
         alpha: int = 45,
     ) -> None:
         """Draw a subtle neon glow under a link line."""
-        layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        layer = Surface(surface.get_size(), pygame.SRCALPHA)
         pygame.draw.line(layer, (*color, alpha), start, end, width + 8)
         pygame.draw.line(layer, (*color, alpha // 2), start, end, width + 14)
         surface.blit(layer, (0, 0))
@@ -273,7 +276,7 @@ class Visualizer:
 
     def _text(
         self,
-        screen: pygame.Surface,
+        screen: Surface,
         text: str,
         pos: Point,
         font: pygame.font.Font,
@@ -291,7 +294,7 @@ class Visualizer:
 
     def _glow_text(
         self,
-        screen: pygame.Surface,
+        screen: Surface,
         text: str,
         pos: Point,
         font: pygame.font.Font,
@@ -317,7 +320,7 @@ class Visualizer:
                 screen.blit(glow, rect.move(dx, dy))
         screen.blit(text_surf, rect)
 
-    def _draw_grid(self, screen: pygame.Surface, step: int = 40) -> None:
+    def _draw_grid(self, screen: Surface, step: int = 40) -> None:
         """Draw a subtle tactical background grid."""
         for x in range(0, self.width, step):
             pygame.draw.line(
@@ -330,7 +333,7 @@ class Visualizer:
         for y in range(self.TOP, self.height - self.BOTTOM, step):
             pygame.draw.line(screen, self.GRID, (0, y), (self.width, y), 1)
 
-    def _draw_links(self, screen: pygame.Surface) -> None:
+    def _draw_links(self, screen: Surface) -> None:
         """Draw connections with neon glow; thicker when capacity is larger."""
         for conn in self.graph.connections():
             a = self._pos[conn.left_hub]
@@ -355,7 +358,7 @@ class Visualizer:
                 )
 
     def _draw_zone(
-        self, screen: pygame.Surface, hub: Hub, occ: dict[str, int]
+        self, screen: Surface, hub: Hub, occ: dict[str, int]
     ) -> None:
         """Draw one zone: fill = color, ring = zone type, label."""
         x, y = self._pos[hub.name]
@@ -424,7 +427,7 @@ class Visualizer:
                 color
             )
 
-    def _draw_drones(self, screen: pygame.Surface) -> None:
+    def _draw_drones(self, screen: Surface) -> None:
         """Draw the drones (numbered, one color each) with subtle neon halo."""
         for i, (x, y) in self._visible_drones():
             color = self._drone_color(i)
@@ -437,7 +440,7 @@ class Visualizer:
             if self._drone_r >= 8:
                 self._text(screen, str(i + 1), (x, y), self._font_s, self.BG)
 
-    def _draw_hud(self, screen: pygame.Surface) -> None:
+    def _draw_hud(self, screen: Surface) -> None:
         """Draw turn, delivered, title, back button, progress, controls."""
         top_bar = pygame.Rect(16, 10, self.width - 32, self.TOP - 22)
         pygame.draw.rect(screen, self.PANEL_BG, top_bar, border_radius=6)
@@ -535,7 +538,7 @@ class Visualizer:
             self.MUTED,
         )
 
-    def _draw_tooltip(self, screen: pygame.Surface) -> None:
+    def _draw_tooltip(self, screen: Surface) -> None:
         """Show the full name and details of the hovered zone."""
         mx, my = pygame.mouse.get_pos()
         for hub in self._hubs:
@@ -566,7 +569,7 @@ class Visualizer:
                 yy += s.get_height()
             return
 
-    def _draw(self, screen: pygame.Surface) -> None:
+    def _draw(self, screen: Surface) -> None:
         """Redraw the whole frame."""
         screen.fill(self.BG)
         self._draw_grid(screen)
@@ -672,6 +675,8 @@ class Visualizer:
                 running = self._handle_events()
                 self._update(dt)
                 screen = pygame.display.get_surface()
+                if screen is None:
+                    break
                 self._draw(screen)
                 pygame.display.flip()
         finally:

@@ -1,6 +1,8 @@
 """Reusable HUD-style button."""
 
 import pygame
+from pygame.rect import Rect
+from pygame.surface import Surface
 
 
 class HudButton:
@@ -10,7 +12,7 @@ class HudButton:
 
     @staticmethod
     def get_chamfered_points(
-        rect: pygame.Rect, chamfer: int = 16
+        rect: Rect, chamfer: int = 16
     ) -> list[tuple[int, int]]:
         """Return the vertices of a rectangle with clipped corners."""
         x, y, w, h = rect.x, rect.y, rect.width, rect.height
@@ -27,7 +29,7 @@ class HudButton:
 
     def __init__(
         self,
-        rect: pygame.Rect,
+        rect: Rect,
         label: str,
         accent_color: tuple[int, int, int],
         highlight_color: tuple[int, int, int],
@@ -54,10 +56,10 @@ class HudButton:
             and self.is_hovered
         )
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: Surface) -> None:
         draw_rect = self.rect.inflate(8, 6) if self.is_hovered else self.rect
         points = self.get_chamfered_points(draw_rect, chamfer=self.chamfer)
-        btn_layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        btn_layer = Surface(surface.get_size(), pygame.SRCALPHA)
 
         glow_alpha = 90 if self.is_hovered else 45
         for offset in (8, 4):

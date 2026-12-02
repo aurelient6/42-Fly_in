@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pygame
+from pygame.rect import Rect
+from pygame.surface import Surface
 
 from error import DisplayError, FileError, ParsingError, UnsolvableMapError
 from hud_button import HudButton
@@ -69,10 +71,12 @@ class MenuTheme:
             matched = pygame.font.match_font(name, bold=bold)
             if matched:
                 return pygame.font.Font(matched, size)
-        return pygame.font.SysFont(None, size, bold=bold)
+        font = pygame.font.Font(None, size)
+        font.set_bold(bold)
+        return font
 
     @staticmethod
-    def load_background(width: int, height: int) -> pygame.Surface | None:
+    def load_background(width: int, height: int) -> Surface | None:
         """Load and resize the background image, or return None."""
         if not MenuTheme.BG_IMAGE.exists():
             return None
@@ -85,14 +89,14 @@ class DrawUtils:
 
     @staticmethod
     def glow_text(
-        surface: pygame.Surface,
+        surface: Surface,
         text: str,
         font: pygame.font.Font,
         main_color: Color,
         glow_color: Color,
         center: tuple[int, int],
         glow_radius: int = 4,
-    ) -> pygame.Rect:
+    ) -> Rect:
         """Draw a text with a neon halo and return its rectangle."""
         text_surf = font.render(text, True, main_color)
         glow_surf = font.render(text, True, glow_color)
@@ -109,8 +113,8 @@ class DrawUtils:
 
     @staticmethod
     def target_brackets(
-        surface: pygame.Surface,
-        rect: pygame.Rect,
+        surface: Surface,
+        rect: Rect,
         color: Color,
         arm: int = 12,
         thickness: int = 2,
@@ -243,12 +247,12 @@ class MissionCard:
             and self.is_hovered
         )
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: Surface) -> None:
         """Draw the card and its mission details."""
         hov = self.is_hovered
         draw_rect = self.rect.inflate(6, 4) if hov else self.rect
         points = HudButton.get_chamfered_points(draw_rect, chamfer=12)
-        layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        layer = Surface(surface.get_size(), pygame.SRCALPHA)
         r, g, b = self.accent
         pygame.draw.polygon(
             layer, (r // 5, g // 5, b // 5, 165 if hov else 105), points
@@ -355,7 +359,7 @@ class MapMenu:
             font=self.hud_font,
             chamfer=10,
         )
-        self.dim_overlay = pygame.Surface(
+        self.dim_overlay = Surface(
             (t.WIDTH, t.HEIGHT), pygame.SRCALPHA
         )
         self.dim_overlay.fill((6, 15, 26, 175))
@@ -406,7 +410,7 @@ class MapMenu:
         return columns
 
     def _to_logical(
-        self, display: pygame.Surface
+        self, display: Surface
     ) -> tuple[int, int]:
         """Convert the real mouse position to logical coordinates."""
         t = MenuTheme
@@ -469,7 +473,7 @@ class MapMenu:
         self.scan_y = (self.scan_y + 1.8) % MenuTheme.HEIGHT
 
     def _draw_background(
-        self, screen: pygame.Surface, background: pygame.Surface | None
+        self, screen: Surface, background: Surface | None
     ) -> None:
         """Draw the background, the dark veil and the scan line."""
         t = MenuTheme
@@ -478,7 +482,7 @@ class MapMenu:
         else:
             screen.fill(t.BG_FALLBACK)
         screen.blit(self.dim_overlay, (0, 0))
-        scan = pygame.Surface((t.WIDTH, 4), pygame.SRCALPHA)
+        scan = Surface((t.WIDTH, 4), pygame.SRCALPHA)
         pygame.draw.line(scan, (*t.CYAN, 38), (0, 1), (t.WIDTH, 1), 2)
         screen.blit(scan, (0, int(self.scan_y)))
         DrawUtils.glow_text(
@@ -488,7 +492,7 @@ class MapMenu:
         self.back_button.draw(screen)
 
     def _draw_scrollbar(
-        self, screen: pygame.Surface, col: ColumnView
+        self, screen: Surface, col: ColumnView
     ) -> None:
         """Draw the scrollbar of a column if it can scroll."""
         if col.max_scroll <= 0:
@@ -509,11 +513,11 @@ class MapMenu:
             border_radius=2,
         )
 
-    def _draw_column(self, screen: pygame.Surface, col: ColumnView) -> None:
+    def _draw_column(self, screen: Surface, col: ColumnView) -> None:
         """Draw one column: frame, titles, clipped cards, scrollbar."""
         t = MenuTheme
         sector = col.sector
-        layer = pygame.Surface((t.WIDTH, t.HEIGHT), pygame.SRCALPHA)
+        layer = Surface((t.WIDTH, t.HEIGHT), pygame.SRCALPHA)
         r, g, b = sector.accent
         pygame.draw.rect(
             layer, (r // 6, g // 6, b // 6, 115), col.rect, border_radius=8
@@ -544,7 +548,7 @@ class MapMenu:
         screen.set_clip(None)
         self._draw_scrollbar(screen, col)
 
-    def _draw_status_bar(self, screen: pygame.Surface) -> None:
+    def _draw_status_bar(self, screen: Surface) -> None:
         """Draw the bottom bar: hovered map info, error or help."""
         t = MenuTheme
         pygame.draw.rect(screen, (10, 24, 38), self.status_rect,
@@ -572,7 +576,7 @@ class MapMenu:
         screen.blit(surf, surf.get_rect(center=self.status_rect.center))
 
     def _present(
-        self, screen: pygame.Surface, display: pygame.Surface
+        self, screen: Surface, display: Surface
     ) -> None:
         """Scale the logical screen onto the real window."""
         t = MenuTheme
@@ -589,9 +593,9 @@ class MapMenu:
 
     def run(
         self,
-        screen: pygame.Surface,
+        screen: Surface,
         clock: pygame.time.Clock,
-        background: pygame.Surface | None,
+        background: Surface | None,
         notice: str = "",
         notice_mission: MapMission | None = None,
     ) -> MapMission | None:
@@ -637,7 +641,7 @@ class App:
         self.runner = SimulationRunner()
 
     @staticmethod
-    def _init_window() -> tuple[pygame.Surface, pygame.time.Clock]:
+    def _init_window() -> tuple[Surface, pygame.time.Clock]:
         """Create the window and the logical screen."""
         t = MenuTheme
         pygame.init()
@@ -645,7 +649,7 @@ class App:
             pygame.display.set_icon(pygame.image.load(str(t.ICON_IMAGE)))
         pygame.display.set_mode((t.WIDTH, t.HEIGHT), pygame.RESIZABLE)
         pygame.display.set_caption("FLY IN")
-        return pygame.Surface((t.WIDTH, t.HEIGHT)), pygame.time.Clock()
+        return Surface((t.WIDTH, t.HEIGHT)), pygame.time.Clock()
 
     def run(self) -> None:
         """Run the application until the user quits."""
