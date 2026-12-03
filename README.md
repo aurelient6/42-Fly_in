@@ -71,6 +71,7 @@ Map files are UTF-8 text files. The first non-empty, non-comment line sets the n
 The first line must use the form `nb_drones: <x>`, with exactly one space after the colon.
 
 Hub declarations have the form `hub_type: name x y [metadata]`. Supported hub metadata keys are `zone`, `color` and `max_drones`.
+Zone names may use any otherwise valid characters except spaces, dashes (`-`), `#`, `[` and `]`. These characters are reserved by the map syntax: `#` starts a comment, `-` separates connection endpoints, and square brackets delimit metadata. Comments may be added after a complete declaration.
 Hub capacity defaults to one drone at a time, as does connection capacity. Start and end hubs have unlimited capacity and must not define `zone` or `max_drones` metadata. The planner uses the total number of drones as an effective upper bound for their capacity, since no more drones can exist.
 Metadata entries may be separated by spaces or commas, and a final comma is refused.
 
