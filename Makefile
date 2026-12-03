@@ -1,7 +1,8 @@
-PYTHON  := python3
-MAIN    := fly-in.py
-VENV    := .venv
-PIP     := $(VENV)/bin/pip
+SYS_PYTHON := python3
+MAIN       := fly-in.py
+VENV       := .venv
+PYTHON     := $(VENV)/bin/python3
+PIP        := $(VENV)/bin/pip
 
 ifneq (,$(filter run debug,$(firstword $(MAKECMDGOALS))))
   ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
@@ -12,7 +13,7 @@ endif
 .PHONY: install run debug clean lint lint-strict
 
 install:
-	$(PYTHON) -m venv $(VENV)
+	$(SYS_PYTHON) -m venv $(VENV)
 	$(PIP) install --upgrade pip
 	$(PIP) install pydantic pygame flake8 mypy
 
@@ -27,11 +28,11 @@ clean:
 	rm -rf .mypy_cache .pytest_cache .venv
 
 lint:
-	flake8 --extend-exclude=.venv
-	mypy . --warn-return-any --warn-unused-ignores \
+	$(PYTHON) -m flake8 --extend-exclude=.venv
+	$(PYTHON) -m mypy . --warn-return-any --warn-unused-ignores \
 		--ignore-missing-imports --disallow-untyped-defs \
 		--check-untyped-defs --exclude '\.venv'
 
 lint-strict:
-	flake8 --extend-exclude=.venv
-	mypy . --strict --exclude '\.venv'
+	$(PYTHON) -m flake8 --extend-exclude=.venv
+	$(PYTHON) -m mypy . --strict --exclude '\.venv'
