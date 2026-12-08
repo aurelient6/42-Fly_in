@@ -102,7 +102,8 @@ If you have a folder called "maps" that contains subfolders and maps and that yo
 ```bash
 make
 ```
-A dynamic menu will be generated and displayed. Now, you can navigate between the different maps, without restarting the project everytime
+A dynamic menu will be generated and displayed. Now, you can navigate between the different maps, without restarting the project everytime:
+![menu output example](images/menu.png)
 
 
 ## Algorithmic
