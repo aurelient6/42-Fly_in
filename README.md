@@ -97,6 +97,14 @@ connection: waypoint-goal
 The command-line runner prints the plan as one line per turn, then opens the graphical simulation. The visualizer shows the current turn and the number of drones delivered, then animates each drone along its planned route.
 A path records a drone's place at each turn, including the link it is crossing.
 ![visualization output example](images/output.png)
+
+If you have a folder called "maps" that contains subfolders and maps and that you run this command:
+```bash
+make
+```
+A dynamic menu will be generated and displayed. Now, you can navigate between the different maps, without restarting the project everytime
+
+
 ## Algorithmic
 
 The application processes a map in four stages:
